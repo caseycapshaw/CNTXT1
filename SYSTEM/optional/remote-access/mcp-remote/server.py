@@ -534,6 +534,10 @@ def rate_limited(token_hash):
 # ---------------------------------------------------------------------------
 
 _KBMCP = None
+# Local-only tools: the owner chose not to expose kb_lookup remotely, so it is
+# dropped from the reused tool list and dispatch table (the local stdio server
+# keeps it).
+LOCAL_ONLY_TOOLS = {"kb_lookup"}
 
 
 def kbmcp():
@@ -550,6 +554,8 @@ def kbmcp():
             import sys
             print("mcp-remote: WARNING — kb-mcp-server.py INSTRUCTIONS still contains {{placeholders}}; "
                   "personalize it (see setup.md) before exposing this server", file=sys.stderr)
+        mod.TOOLS = [t for t in mod.TOOLS if t["name"] not in LOCAL_ONLY_TOOLS]
+        mod.TOOL_FNS = {n: f for n, f in mod.TOOL_FNS.items() if n not in LOCAL_ONLY_TOOLS}
         _KBMCP = mod
     return _KBMCP
 
