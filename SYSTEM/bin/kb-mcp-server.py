@@ -22,7 +22,7 @@ Vault root is resolved from this file's location (SYSTEM/bin/ → vault), so the
 script needs no configuration beyond the INSTRUCTIONS block. Wikilinks resolve
 through SYSTEM/link-map.md — the same one-lookup table the agents use.
 
-Read path: kb_index / kb_read / kb_search / kb_actions (read-only).
+Read path: kb_index / kb_lookup / kb_read / kb_search / kb_actions (read-only).
 Write path: kb_capture only — new dated file in raw/ + one SYSTEM/log.md line.
 Nothing else in the vault is writable from here by design (the compile →
 index → log pipeline stays in Claude Code, per SYSTEM/SCHEMA.md).
@@ -52,10 +52,10 @@ Before answering anything about {{NAME}} or the domains this KB covers: call
 kb_index first, follow the map with kb_read (wikilinks like
 [[karpathy-method]] or [[Full Name]] resolve directly), and ground the answer
 in what the notes say, naming the note used. For any "what is / where is / do
-we have X" question, call kb_lookup with plain nouns BEFORE answering. Only
-after kb_lookup (and a synonym or two) returns nothing may you say the KB
-doesn't cover it — and say what you searched. Never guess about {{NAME}}'s
-life. Dates are YYYY-MM-DD.
+we have X" question, call kb_lookup with plain nouns BEFORE answering (where
+kb_lookup is not offered, kb_search). Only after it (and a synonym or two)
+returns nothing may you say the KB doesn't cover it — and say what you
+searched. Never guess about {{NAME}}'s life. Dates are YYYY-MM-DD.
 
 Durable new facts from the conversation: capture with kb_capture (lands in the
 raw/ inbox for later compilation). Never try to restructure the KB from here —
@@ -116,9 +116,9 @@ TOOLS = [
         "description": (
             "Case-insensitive LITERAL line search across every markdown note "
             "in the vault. Returns matching lines as path:line, unranked. Use "
-            "kb_lookup first; use this for an exact string kb_lookup can't "
-            "rank (an ID, a number, a quote). Prefer kb_index + kb_read for "
-            "known topics."
+            "kb_lookup first where it is offered; use this for an exact string "
+            "it can't rank (an ID, a number, a quote). Prefer kb_index + "
+            "kb_read for known topics."
         ),
         "inputSchema": {
             "type": "object",

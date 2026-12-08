@@ -99,6 +99,42 @@ class LookupTests(unittest.TestCase):
         self.assertNotIn("\n2. ", out)
 
 
+class BenchmarkTests(unittest.TestCase):
+    setUp = LookupTests.setUp
+
+    def run_rows(self, *rows):
+        b = load("lookup_benchmark", "lookup_benchmark.py")
+        b.VAULT, b.TSV = self.v, self.v / "SYSTEM/lookup-benchmark.tsv"
+        b.TSV.write_text("# comment\n" + "".join(r + "\n" for r in rows))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = b.main()
+        return rc, buf.getvalue()
+
+    def test_found_row_passes(self):
+        rc, out = self.run_rows("bicycle serial\t{areas}/Assets/example-bicycle.md\tEX-0000")
+        self.assertEqual(rc, 0)
+        self.assertIn("lookup benchmark: 1/1\n", out)
+
+    def test_missing_target_warns_without_failing(self):
+        rc, out = self.run_rows("bicycle serial\t{areas}/Assets/example-bicycle.md",
+                                "gone thing\t{concepts}/gone-thing.md")
+        self.assertEqual(rc, 0)
+        self.assertIn('WARN  "gone thing"', out)
+        self.assertNotIn("FAIL", out)
+        self.assertIn("lookup benchmark: 1/1, 1 skipped", out)
+
+    def test_existing_target_not_ranked_fails(self):
+        rc, out = self.run_rows("zebra crossing\t{areas}/Assets/example-bicycle.md")
+        self.assertEqual(rc, 1)
+        self.assertIn('FAIL  "zebra crossing"', out)
+
+    def test_unknown_folder_key_fails(self):
+        rc, out = self.run_rows("bicycle\t{nosuchkey}/example-bicycle.md")
+        self.assertEqual(rc, 1)
+        self.assertIn("unknown folder key", out)
+
+
 class McpTests(unittest.TestCase):
     def test_tool_registered_and_runs(self):
         m = load("kbmcp", "kb-mcp-server.py")

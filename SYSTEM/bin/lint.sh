@@ -13,7 +13,8 @@
 # contacts directory + per-folder directory indexes, (16) orphan-raw WARN,
 # (17) link-map no duplicate keys / no [[aliases:]], (18) Quick map skeleton
 # has no ISO dates or status words, (19) no file-sync conflict copies,
-# (20) lookup benchmark (kb_lookup still finds the known recall cases).
+# (20) lookup benchmark (kb_lookup still finds the known recall cases; a row
+# whose note is gone is a WARN).
 # Exit 0 = pass, 1 = problems.
 #
 # Generated-view checks (13, 14, 15/15a/15b/15c) and word caps (11) are
@@ -405,14 +406,22 @@ fi
 
 # ---- 20. Lookup benchmark: kb_lookup finds the known-hard recall cases (hard FAIL) ----
 # Pairs with the lookup rule (SCHEMA § Lookup rule): SYSTEM/lookup-benchmark.tsv
-# lists queries whose expected note must rank in kb_lookup's top 3. A rename or
-# ranking regression that would make recall silently fail fails here instead.
+# lists queries whose expected note must rank in kb_lookup's top 3. A ranking
+# regression that would make recall silently fail fails here instead. A row whose
+# expected note is gone from the vault (deleted or renamed) is only a WARN naming
+# the row to drop or repoint — a stale benchmark line, not a recall miss.
 if lbout=$(python3 SYSTEM/bin/lookup_benchmark.py 2>&1); then
-  ok "lookup benchmark: $(printf '%s\n' "$lbout" | tail -1 | sed 's/^lookup benchmark: //')"
+  lbsum=$(printf '%s\n' "$lbout" | tail -1 | sed 's/^lookup benchmark: //')
+  if printf '%s\n' "$lbout" | grep -q '^WARN'; then
+    printf 'WARN  lookup benchmark: %s — a row names a note that is not in the vault:\n' "$lbsum"
+    printf '%s\n' "$lbout" | grep '^WARN' | while IFS= read -r w; do note "$w"; done
+  else
+    ok "lookup benchmark: $lbsum"
+  fi
 else
   bad "lookup benchmark misses (SYSTEM/lookup-benchmark.tsv) — fix the note/ranking or update the line:"
   # No FAIL line means the script itself crashed — show everything it said.
-  if printf '%s\n' "$lbout" | grep -q '^FAIL'; then lbshow=$(printf '%s\n' "$lbout" | grep '^FAIL'); else lbshow=$lbout; fi
+  if printf '%s\n' "$lbout" | grep -q '^FAIL'; then lbshow=$(printf '%s\n' "$lbout" | grep -E '^(FAIL|WARN)'); else lbshow=$lbout; fi
   printf '%s\n' "$lbshow" | while IFS= read -r w; do note "$w"; done
 fi
 

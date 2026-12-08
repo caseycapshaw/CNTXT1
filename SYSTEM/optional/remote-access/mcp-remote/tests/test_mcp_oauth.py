@@ -293,8 +293,11 @@ class TestFullOAuthFlow(MCPServerTestCase):
         reply = json.loads(body)
         tool_names = {t["name"] for t in reply["result"]["tools"]}
         self.assertEqual(
-            tool_names, {"kb_index", "kb_lookup", "kb_read", "kb_search", "kb_actions", "kb_capture"}
+            tool_names, {"kb_index", "kb_read", "kb_search", "kb_actions", "kb_capture"}
         )
+        # kb_lookup is local-only: not listed and not callable through this add-on.
+        self.assertNotIn("kb_lookup", tool_names)
+        self.assertNotIn("kb_lookup", server.kbmcp().TOOL_FNS)
 
     def test_static_client_flow(self):
         client_id = "static-test-client"

@@ -11,8 +11,8 @@ Cloudflare Access application in front of it (email-OTP, ALLOWED_EMAIL only);
 everything else on mcp.<domain> is protected by this server's own OAuth
 (bearer tokens on /mcp, DCR/static-client + PKCE on /authorize + /token).
 
-Single implementation, reused: the six MCP tools (kb_index, kb_lookup,
-kb_read, kb_search, kb_actions, kb_capture) and the whole JSON-RPC method dispatch
+Single implementation, reused: the five MCP tools (kb_index, kb_read,
+kb_search, kb_actions, kb_capture) and the whole JSON-RPC method dispatch
 (`handle()`) are imported directly from the vault's own stdio MCP server,
 `$VAULT/SYSTEM/bin/kb-mcp-server.py`, via importlib — this file adds nothing
 tool-shaped of its own, only the HTTP/OAuth transport around it.
@@ -534,6 +534,10 @@ def rate_limited(token_hash):
 # ---------------------------------------------------------------------------
 
 _KBMCP = None
+# Local-only tools: the owner chose not to expose kb_lookup remotely, so it is
+# dropped from the reused tool list and dispatch table (the local stdio server
+# keeps it).
+LOCAL_ONLY_TOOLS = {"kb_lookup"}
 
 
 def kbmcp():
@@ -550,6 +554,8 @@ def kbmcp():
             import sys
             print("mcp-remote: WARNING — kb-mcp-server.py INSTRUCTIONS still contains {{placeholders}}; "
                   "personalize it (see setup.md) before exposing this server", file=sys.stderr)
+        mod.TOOLS = [t for t in mod.TOOLS if t["name"] not in LOCAL_ONLY_TOOLS]
+        mod.TOOL_FNS = {n: f for n, f in mod.TOOL_FNS.items() if n not in LOCAL_ONLY_TOOLS}
         _KBMCP = mod
     return _KBMCP
 

@@ -13,14 +13,17 @@ guessing. The lookup rule makes absence a claim about a named scope.
   concepts above raw captures and day notes; logs, generated stats, rolled-up daily
   weeks and the `Skills/` mirror skipped. Prints the best fact lines under each hit and
   always says what it searched. Folder names come from `kb-folders.json`.
-- **`kb_lookup` MCP tool** in `kb-mcp-server.py` (and so in the `mcp-remote` add-on, now
-  six tools); the server instructions and the `kb_search` description point at it first.
+- **`kb_lookup` MCP tool** in `kb-mcp-server.py`; the server instructions and the
+  `kb_search` description point at it first. **Local only:** the optional `mcp-remote`
+  add-on leaves it out and still serves its five tools.
 - **SCHEMA § Lookup rule** and an AGENTS convention line: Quick map, then lookup, then
   read the top hit; never truncate a vault search; name what was searched before
   claiming absence.
 - **Lint check 20** — `lookup_benchmark.py` runs `SYSTEM/lookup-benchmark.tsv`; each
-  query's expected note must rank in the top 3. Ships with one starter line; add one for
-  every real recall miss.
+  query's expected note must rank in the top 3 (a miss is a FAIL). A line whose note is
+  no longer in the vault is a WARN that names the line to drop, so deleting the shipped
+  sample concept does not turn lint red. Ships with one starter line; add one for every
+  real recall miss.
 - Tests in `SYSTEM/bin/tests/test_kb_lookup.py` (run by the PR gate's existing discover).
 
 ## 2026-11-13 — secret-bearing CI on main only

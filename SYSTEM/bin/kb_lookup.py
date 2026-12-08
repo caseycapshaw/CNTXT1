@@ -179,7 +179,7 @@ def render(terms, vault=VAULT, limit=8):
     head = (f'kb-lookup "{" ".join(terms)}" — {total} matching notes of {searched} searched '
             f"(terms: {', '.join(sorted(set().union(*vsets)))})")
     scope = ("Scope: every Markdown note in the vault — root files, areas, people, projects, concepts, horizons, "
-             "raw captures, loose (not rolled-up) day notes, SYSTEM/*.md docs, skills. "
+             "raw captures, loose (not rolled-up) day notes, SYSTEM/ docs (nested ones are searched too), skills. "
              "Excluded as noise: logs, generated stats and link map, rolled-up daily weeks, the Skills mirror, "
              "attachments and excalidraw folders, hidden folders.")
     if not hits:
