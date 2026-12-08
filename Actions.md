@@ -5,7 +5,7 @@ The one place to see every outstanding **action** (thing to do) in the KB.
 Actions are Markdown checkboxes tagged `#action`, written **inline in whatever
 note they belong to** (next to their context). This note doesn't store them — it
 **gathers** them. Check an item off in its home note (or right here) and it drops
-off the list. Convention is defined in [`AGENTS.md`](SYSTEM/SCHEMA.md).
+off the list. Convention is defined in [`SCHEMA.md`](SYSTEM/SCHEMA.md).
 
 > **Requires the [Tasks](https://publish.obsidian.md/tasks/) community plugin.**
 > Obsidian → Settings → Community plugins → Browse → search **"Tasks"** (by Clare
