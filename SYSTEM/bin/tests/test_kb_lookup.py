@@ -129,6 +129,14 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn('FAIL  "zebra crossing"', out)
 
+    def test_target_outside_lookup_scope_fails(self):
+        (self.v / "excalidraw").mkdir(exist_ok=True)
+        (self.v / "excalidraw/bike-diagram.md").write_text("bicycle serial EX-0000\n")
+        rc, out = self.run_rows("bicycle diagram\texcalidraw/bike-diagram.md")
+        self.assertEqual(rc, 1)
+        self.assertIn("outside what kb_lookup searches", out)
+        self.assertNotIn("WARN", out)
+
     def test_unknown_folder_key_fails(self):
         rc, out = self.run_rows("bicycle\t{nosuchkey}/example-bicycle.md")
         self.assertEqual(rc, 1)
