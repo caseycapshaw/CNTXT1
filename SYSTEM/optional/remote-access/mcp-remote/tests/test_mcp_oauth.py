@@ -293,7 +293,7 @@ class TestFullOAuthFlow(MCPServerTestCase):
         reply = json.loads(body)
         tool_names = {t["name"] for t in reply["result"]["tools"]}
         self.assertEqual(
-            tool_names, {"kb_index", "kb_read", "kb_search", "kb_actions", "kb_capture"}
+            tool_names, {"kb_index", "kb_lookup", "kb_read", "kb_search", "kb_actions", "kb_capture"}
         )
 
     def test_static_client_flow(self):

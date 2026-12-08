@@ -36,6 +36,8 @@ concept, project, person, or skill).
 | `rollup-daily-weeks.sh` | Archive past daily notes into weekly folders. |
 | `sync-from-upstream.sh` | Preview-first puller of framework files from a fetch-only upstream kit remote. `--reconcile` drains the pending-updates queue: commits you authored (by `git config user.email` or patch-id) are marked applied. |
 | `kb-mcp-server.py` | MCP server pointing Claude Desktop at the vault. |
+| `kb-lookup.sh` / `kb_lookup.py` | Ranked "where is X?" note search — run it before saying anything is missing from the KB (SCHEMA § Lookup rule). Scores title/aliases/description above body, compiled notes above raw captures and day notes, skips logs and generated files, prints the matching fact lines and the scope searched. Stdlib only; also the `kb_lookup` MCP tool. Tests: `tests/test_kb_lookup.py`. |
+| `lookup_benchmark.py` | Run `SYSTEM/lookup-benchmark.tsv` against `kb_lookup`: each query's expected note must rank in the top 3 (lint check 20). |
 | `excalidraw.py` | Excalidraw diagram helper (see the Create an Excalidraw skill). |
 | `backfill-action-dates.sh` | One-time backfill of `#action` created (`➕`) dates from git history; dry-run by default, aborts on squashed history. |
 

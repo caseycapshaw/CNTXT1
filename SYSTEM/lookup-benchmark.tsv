@@ -1,0 +1,7 @@
+# lookup-benchmark.tsv — recall cases kb_lookup must keep passing (lint check 20).
+# One line per case, TAB-separated: query<TAB>expected path substring[<TAB>expected fact text].
+# In the path, {key} expands to that content folder from SYSTEM/bin/kb-folders.json
+# (e.g. {concepts}, {areas}, {people}) — use it instead of a literal folder name.
+# The expected note must rank in the top 3. Add a line for every real recall miss;
+# drop the starter line below if you remove that shipped concept.
+karpathy method	{concepts}/karpathy-method.md

@@ -106,6 +106,7 @@ Law: `SYSTEM/SCHEMA.md` § Conventions. Operating subset:
 - **Secret hygiene:** never print credential/config stores (`.env`, `~/.config/*` secrets, password-manager values) — inspect by key name or length only; a leak into session output means rotate.
 - **Three ledgers:** `SYSTEM/log.md` (what changed — one line per meaningful update via `SYSTEM/bin/log-line "<text>"`; on a multi-machine vault, off the writer host it goes through a per-host sidecar the writer folds in — never append to `log.md` directly there) · `SYSTEM/decisions.md` (what {{NAME}} ruled — only on their explicit word) · `SYSTEM/skill-impact.md` (how skills evolved).
 - **Dates:** always `YYYY-MM-DD`.
+- **Lookup before "it's not in the KB":** for any "what/where/do we have X" question run `SYSTEM/bin/kb-lookup.sh <plain nouns>` (MCP `kb_lookup`) after the Quick map; never `head`-truncate a vault search; name what you searched before claiming absence. Law: SCHEMA § Lookup rule.
 - **Search:** prefer `rg` (ripgrep) over `grep`; note `rg` skips hidden dirs — add `--hidden` when the target might be in `.claude/`.
 
 ---

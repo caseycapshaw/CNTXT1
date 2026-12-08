@@ -12,7 +12,8 @@
 # serves lists, (15/15a/15b/15c) generated index Projects + Concepts/Areas +
 # contacts directory + per-folder directory indexes, (16) orphan-raw WARN,
 # (17) link-map no duplicate keys / no [[aliases:]], (18) Quick map skeleton
-# has no ISO dates or status words, (19) no file-sync conflict copies.
+# has no ISO dates or status words, (19) no file-sync conflict copies,
+# (20) lookup benchmark (kb_lookup still finds the known recall cases).
 # Exit 0 = pass, 1 = problems.
 #
 # Generated-view checks (13, 14, 15/15a/15b/15c) and word caps (11) are
@@ -400,6 +401,19 @@ if [ -z "$conflicts" ]; then
 else
   bad "file-sync conflict copies — merge any unique lines into the original, then remove the copy:"
   printf '%s\n' "$conflicts" | while IFS= read -r c; do note "$c"; done
+fi
+
+# ---- 20. Lookup benchmark: kb_lookup finds the known-hard recall cases (hard FAIL) ----
+# Pairs with the lookup rule (SCHEMA § Lookup rule): SYSTEM/lookup-benchmark.tsv
+# lists queries whose expected note must rank in kb_lookup's top 3. A rename or
+# ranking regression that would make recall silently fail fails here instead.
+if lbout=$(python3 SYSTEM/bin/lookup_benchmark.py 2>&1); then
+  ok "lookup benchmark: $(printf '%s\n' "$lbout" | tail -1 | sed 's/^lookup benchmark: //')"
+else
+  bad "lookup benchmark misses (SYSTEM/lookup-benchmark.tsv) — fix the note/ranking or update the line:"
+  # No FAIL line means the script itself crashed — show everything it said.
+  if printf '%s\n' "$lbout" | grep -q '^FAIL'; then lbshow=$(printf '%s\n' "$lbout" | grep '^FAIL'); else lbshow=$lbout; fi
+  printf '%s\n' "$lbshow" | while IFS= read -r w; do note "$w"; done
 fi
 
 echo

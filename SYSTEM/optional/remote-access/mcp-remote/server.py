@@ -11,8 +11,8 @@ Cloudflare Access application in front of it (email-OTP, ALLOWED_EMAIL only);
 everything else on mcp.<domain> is protected by this server's own OAuth
 (bearer tokens on /mcp, DCR/static-client + PKCE on /authorize + /token).
 
-Single implementation, reused: the five MCP tools (kb_index, kb_read,
-kb_search, kb_actions, kb_capture) and the whole JSON-RPC method dispatch
+Single implementation, reused: the six MCP tools (kb_index, kb_lookup,
+kb_read, kb_search, kb_actions, kb_capture) and the whole JSON-RPC method dispatch
 (`handle()`) are imported directly from the vault's own stdio MCP server,
 `$VAULT/SYSTEM/bin/kb-mcp-server.py`, via importlib — this file adds nothing
 tool-shaped of its own, only the HTTP/OAuth transport around it.

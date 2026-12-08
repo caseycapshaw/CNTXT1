@@ -51,8 +51,11 @@ memory; on conflict CNTXT wins — flag the conflict.
 Before answering anything about {{NAME}} or the domains this KB covers: call
 kb_index first, follow the map with kb_read (wikilinks like
 [[karpathy-method]] or [[Full Name]] resolve directly), and ground the answer
-in what the notes say, naming the note used. If the KB doesn't cover it, say
-so — never guess about {{NAME}}'s life. Dates are YYYY-MM-DD.
+in what the notes say, naming the note used. For any "what is / where is / do
+we have X" question, call kb_lookup with plain nouns BEFORE answering. Only
+after kb_lookup (and a synonym or two) returns nothing may you say the KB
+doesn't cover it — and say what you searched. Never guess about {{NAME}}'s
+life. Dates are YYYY-MM-DD.
 
 Durable new facts from the conversation: capture with kb_capture (lands in the
 raw/ inbox for later compilation). Never try to restructure the KB from here —
@@ -68,6 +71,26 @@ TOOLS = [
             "answer personal questions from memory without checking here."
         ),
         "inputSchema": {"type": "object", "properties": {}, "required": []},
+    },
+    {
+        "name": "kb_lookup",
+        "description": (
+            "Ranked 'where is X / what is X?' lookup — call this BEFORE saying "
+            "anything is missing from the KB. Give plain nouns (e.g. 'passport "
+            "renewal'). Scores whole notes (title, aliases, description first, "
+            "then body), ranks areas/people/projects/concepts above raw "
+            "captures and day notes, skips logs and generated files, and "
+            "prints the best matching fact lines under each hit plus what it "
+            "searched. Prefer this over kb_search, which is an unranked line grep."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "one or more plain search words"},
+                "limit": {"type": "integer", "description": "max notes (default 8)"},
+            },
+            "required": ["query"],
+        },
     },
     {
         "name": "kb_read",
@@ -91,10 +114,11 @@ TOOLS = [
     {
         "name": "kb_search",
         "description": (
-            "Case-insensitive text search across every markdown note in the "
-            "vault. Returns matching lines as path:line. Use when the index "
-            "doesn't make the destination obvious; prefer kb_index + kb_read "
-            "for known topics."
+            "Case-insensitive LITERAL line search across every markdown note "
+            "in the vault. Returns matching lines as path:line, unranked. Use "
+            "kb_lookup first; use this for an exact string kb_lookup can't "
+            "rank (an ID, a number, a quote). Prefer kb_index + kb_read for "
+            "known topics."
         ),
         "inputSchema": {
             "type": "object",
@@ -254,6 +278,22 @@ def tool_kb_search(args):
     return clip(out)
 
 
+def _vault_mod(name):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parent / f"{name}.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def tool_kb_lookup(args):
+    q = str(args.get("query") or "").split()
+    if not q:
+        raise ValueError("query is required — give plain nouns, e.g. 'passport renewal'")
+    limit = args.get("limit")
+    return clip(_vault_mod("kb_lookup").render(q, VAULT, max(1, int(8 if limit is None else limit))))
+
+
 def tool_kb_actions(_args):
     hits = []
     for p in md_files():
@@ -298,6 +338,7 @@ def tool_kb_capture(args):
 
 TOOL_FNS = {
     "kb_index": tool_kb_index,
+    "kb_lookup": tool_kb_lookup,
     "kb_read": tool_kb_read,
     "kb_search": tool_kb_search,
     "kb_actions": tool_kb_actions,
