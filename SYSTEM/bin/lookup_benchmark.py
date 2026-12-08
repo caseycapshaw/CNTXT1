@@ -3,6 +3,7 @@
 note in the top 3 (and, when given, show the expected fact text). Exit 1 on any miss.
 A row whose expected note is no longer in the vault (you deleted or renamed it) is a
 WARN naming the row to drop or repoint, not a miss: it does not change the exit code.
+A row whose note exists but sits outside what kb_lookup searches is a FAIL.
 A `{key}` in the expected path expands to that content folder from kb-folders.json
 (e.g. `{concepts}/some-note.md`), so the cases survive a folder rename.
 Lint check 20. Add a line to the TSV for every real recall failure."""
@@ -16,6 +17,13 @@ import kb_lookup  # noqa: E402
 
 VAULT = HERE.parent.parent
 TSV = VAULT / "SYSTEM/lookup-benchmark.tsv"
+
+
+def on_disk(want):
+    """True when some file in the vault (outside .git) matches the expected path."""
+    w = want.lower()
+    return any(w in p.relative_to(VAULT).as_posix().lower()
+               for p in VAULT.rglob("*") if p.is_file() and ".git" not in p.relative_to(VAULT).parts)
 
 
 def main():
@@ -39,6 +47,11 @@ def main():
             print(f"FAIL  \"{q}\" → {want}   (unknown folder key — use one from SYSTEM/bin/kb-folders.json)")
             continue
         if not any(want.lower() in rel for rel in notes):
+            if on_disk(want):
+                failed += 1
+                print(f"FAIL  \"{q}\" → {want}   (the note exists but is outside what kb_lookup "
+                      f"searches — point the row at a searched note)")
+                continue
             skipped += 1
             print(f"WARN  \"{q}\" → {want}   (no such note in the vault — drop or repoint the "
                   f"\"{q}\" row in SYSTEM/lookup-benchmark.tsv)")

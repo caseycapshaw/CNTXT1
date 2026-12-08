@@ -22,7 +22,7 @@ guessing. The lookup rule makes absence a claim about a named scope.
 - **Lint check 20** — `lookup_benchmark.py` runs `SYSTEM/lookup-benchmark.tsv`; each
   query's expected note must rank in the top 3 (a miss is a FAIL). A line whose note is
   no longer in the vault is a WARN that names the line to drop, so deleting the shipped
-  sample concept does not turn lint red. Ships with one starter line; add one for every
+  sample concept does not fail check 20. Ships with one starter line; add one for every
   real recall miss.
 - Tests in `SYSTEM/bin/tests/test_kb_lookup.py` (run by the PR gate's existing discover).
 
