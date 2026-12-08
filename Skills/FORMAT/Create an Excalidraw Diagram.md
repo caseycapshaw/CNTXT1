@@ -6,13 +6,14 @@ frequency: ad-hoc
 tools: ["Excalidraw (Obsidian plugin)", "python3 (stdlib only)", "mermaid"]
 owner: "{{NAME}}"
 status: active
+version: "1.0"
 tags: [format, kb-meta]
 aliases: ["Create an Excalidraw diagram", "Create Excalidraw", "Make an Excalidraw diagram", "Excalidraw diagram", "create-an-excalidraw-diagram"]
 summary: Produces an editable Excalidraw diagram in excalidraw/, embedded in its home note.
 author_type: script
 ---
 
-> _Generated from `.claude/skills/create-an-excalidraw-diagram/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-08-27_
+> _Generated from `.claude/skills/create-an-excalidraw-diagram/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
 
 # Skill — Create an Excalidraw diagram
 

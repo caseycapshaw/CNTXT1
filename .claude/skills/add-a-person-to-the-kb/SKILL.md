@@ -10,6 +10,7 @@ metadata:
   tools: ["Read", "Write", "Edit"]
   owner: "{{NAME}}"
   status: active
+  version: "1.0"
   tags: [do, kb-meta]
   aliases: ["Add a person to the KB", "add-a-person-to-the-kb"]
   summary: Creates a 04 People/ note (and indexes it in 05 concepts/contacts.md) for a new person relevant to your work.

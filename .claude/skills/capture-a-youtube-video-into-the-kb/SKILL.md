@@ -10,6 +10,7 @@ metadata:
   tools: ["yt-dlp (brew)", "Read", "Write", "Edit"]
   owner: "{{NAME}}"
   status: active
+  version: "1.0"
   tags: [do, kb-meta]
   aliases: ["Capture a YouTube video into the KB", "yt capture", "capture-a-youtube-video-into-the-kb"]
   summary: Captures a YouTube video's metadata, description links, and transcript digest into raw/ and compiles it into the relevant concept(s)/person(s).

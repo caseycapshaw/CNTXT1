@@ -17,6 +17,8 @@ Resolves every `[[target]]` the KB uses (canonical names + registered `aliases:`
 | `[[Audit the KB system]]` | `Skills/CHECK/Audit the KB System.md` |
 | `[[audit-state-freshness]]` | `Skills/CHECK/Audit State Freshness.md` |
 | `[[audit-the-kb-system]]` | `Skills/CHECK/Audit the KB System.md` |
+| `[[Author a Skill]]` | `Skills/DO/Author a Skill.md` |
+| `[[author-a-skill]]` | `Skills/DO/Author a Skill.md` |
 | `[[Capture a Meeting or Conversation into the KB]]` | `Skills/DO/Capture a Meeting or Conversation into the KB.md` |
 | `[[Capture a meeting or conversation into the KB]]` | `Skills/DO/Capture a Meeting or Conversation into the KB.md` |
 | `[[Capture a YouTube Video into the KB]]` | `Skills/DO/Capture a YouTube Video into the KB.md` |
@@ -31,6 +33,7 @@ Resolves every `[[target]]` the KB uses (canonical names + registered `aliases:`
 | `[[Contribute to CNTXT1]]` | `Skills/DO/Sync an Improvement to CNTXT1.md` |
 | `[[Create a Bases dashboard]]` | `Skills/FORMAT/Create Directory Dashboard.md` |
 | `[[Create a directory dashboard]]` | `Skills/FORMAT/Create Directory Dashboard.md` |
+| `[[Create a skill]]` | `Skills/DO/Author a Skill.md` |
 | `[[Create an Excalidraw Diagram]]` | `Skills/FORMAT/Create an Excalidraw Diagram.md` |
 | `[[Create an Excalidraw diagram]]` | `Skills/FORMAT/Create an Excalidraw Diagram.md` |
 | `[[Create Directory Dashboard]]` | `Skills/FORMAT/Create Directory Dashboard.md` |
@@ -49,6 +52,7 @@ Resolves every `[[target]]` the KB uses (canonical names + registered `aliases:`
 | `[[Delegate to a workspace]]` | `Skills/DO/Delegate a Project to a CMUX Workspace.md` |
 | `[[delegate-a-project-to-a-cmux-workspace]]` | `Skills/DO/Delegate a Project to a CMUX Workspace.md` |
 | `[[Directory dashboard]]` | `Skills/FORMAT/Create Directory Dashboard.md` |
+| `[[Edit a skill]]` | `Skills/DO/Author a Skill.md` |
 | `[[Example — KB data flow.excalidraw]]` | `excalidraw/Example — KB data flow.excalidraw.md` |
 | `[[Excalidraw diagram]]` | `Skills/FORMAT/Create an Excalidraw Diagram.md` |
 | `[[Fan out subagents]]` | `Skills/DO/Spawn Subagent Panes in a CMUX Workspace.md` |
@@ -97,6 +101,7 @@ Resolves every `[[target]]` the KB uses (canonical names + registered `aliases:`
 | `[[run-the-kb-health-check]]` | `Skills/CHECK/Run the KB Health Check.md` |
 | `[[SCHEMA]]` | `SYSTEM/SCHEMA.md` |
 | `[[second brain audit]]` | `Skills/CHECK/Audit State Freshness.md` |
+| `[[skill-authoring-best-practices]]` | `05 concepts/skill-authoring-best-practices.md` |
 | `[[skill-impact]]` | `SYSTEM/skill-impact.md` |
 | `[[skills]]` | `05 concepts/skills.md` |
 | `[[Spawn Subagent Panes in a CMUX Workspace]]` | `Skills/DO/Spawn Subagent Panes in a CMUX Workspace.md` |
@@ -116,4 +121,5 @@ Resolves every `[[target]]` the KB uses (canonical names + registered `aliases:`
 | `[[system audit]]` | `Skills/CHECK/Audit the KB System.md` |
 | `[[Tune the knowledge base]]` | `Skills/CHECK/Optimize the Knowledge Base.md` |
 | `[[vision]]` | `01 Horizons/vision.md` |
+| `[[Write a skill]]` | `Skills/DO/Author a Skill.md` |
 | `[[yt capture]]` | `Skills/DO/Capture a YouTube Video into the KB.md` |

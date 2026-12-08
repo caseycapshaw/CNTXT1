@@ -6,13 +6,14 @@ frequency: ad-hoc
 tools: ["Read", "Write", "Edit"]
 owner: "{{NAME}}"
 status: active
+version: "1.0"
 tags: [do, kb-meta]
 aliases: ["Add a person to the KB", "add-a-person-to-the-kb"]
 summary: Creates a 04 People/ note (and indexes it in 05 concepts/contacts.md) for a new person relevant to your work.
 author_type: script
 ---
 
-> _Generated from `.claude/skills/add-a-person-to-the-kb/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-08-27_
+> _Generated from `.claude/skills/add-a-person-to-the-kb/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
 
 # Skill — Add a person to the KB
 

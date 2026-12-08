@@ -10,6 +10,7 @@ metadata:
   tools: []
   owner: "{{NAME}}"
   status: active
+  version: "1.0"
   tags: [rule, kb-meta]
   aliases: [Keep Machinery Vendor-Portable, keep-machinery-vendor-portable, portability-rule]
   summary: Every enforced guarantee lives at a vendor-independent tier; harness surfaces accelerate but never solely carry it, and script failures are declared, never imitated.

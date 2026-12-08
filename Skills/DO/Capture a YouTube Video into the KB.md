@@ -6,13 +6,14 @@ frequency: ad-hoc
 tools: ["yt-dlp (brew)", "Read", "Write", "Edit"]
 owner: "{{NAME}}"
 status: active
+version: "1.0"
 tags: [do, kb-meta]
 aliases: ["Capture a YouTube video into the KB", "yt capture", "capture-a-youtube-video-into-the-kb"]
 summary: Captures a YouTube video's metadata, description links, and transcript digest into raw/ and compiles it into the relevant concept(s)/person(s).
 author_type: script
 ---
 
-> _Generated from `.claude/skills/capture-a-youtube-video-into-the-kb/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-08-27_
+> _Generated from `.claude/skills/capture-a-youtube-video-into-the-kb/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
 
 # Skill — Capture a YouTube video into the KB
 

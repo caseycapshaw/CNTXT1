@@ -6,13 +6,14 @@ frequency: ad-hoc
 tools: ["cmux", "Claude Code"]
 owner: "{{NAME}}"
 status: active
+version: "1.0"
 tags: [do, kb-meta]
 aliases: ["Spawn subagent panes in a CMUX workspace", "Spawn subagent panes", "Fan out subagents", "Subagent panes", "Spawn workers in panes", "spawn-subagent-panes-in-a-cmux-workspace"]
 summary: Fans a task out into N worker agents running in split CMUX panes, each driven through the four-verb loop and torn down when finished.
 author_type: script
 ---
 
-> _Generated from `.claude/skills/spawn-subagent-panes-in-a-cmux-workspace/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-08-27_
+> _Generated from `.claude/skills/spawn-subagent-panes-in-a-cmux-workspace/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
 
 # Skill — Spawn subagent panes in a CMUX workspace
 

@@ -6,6 +6,7 @@ skill's own frontmatter — **do not hand-edit the table below**.
 | Skill | Trigger | Notes |
 | :-- | :-- | :-- |
 | [[Add a Person to the KB]] | a new person appears who is relevant to your work | Creates a 04 People/ note (and indexes it in 05 concepts/contacts.md) for a new person relevant to your work. |
+| [[Author a Skill]] | a skill is about to be created or edited | The one route for creating or editing a skill so it meets the authoring rules, mechanically and by judgment. |
 | [[Capture a Meeting or Conversation into the KB]] | a meeting, conversation, or document produces durable knowledge | Turns a meeting, conversation, or document into a dated raw/ capture compiled into 05 concepts/. |
 | [[Capture a YouTube Video into the KB]] | {{NAME}} shares a YouTube URL to "capture" (e.g. "yt capture this …") | Captures a YouTube video's metadata, description links, and transcript digest into raw/ and compiles it into the relevant concept(s)/person(s). |
 | [[Close a Session]] | {{NAME}} says "close", "close session", "wrap up", or an equivalent end signal | The single-door session close — one feedback question, then record (log, decisions, digests), then review (route learnings by scope; skill proposals → skill-im... |

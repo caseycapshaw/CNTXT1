@@ -12,7 +12,7 @@ tags: [concept, index]
 
 > **How to use this**
 > - **Each recurring task = one skill**, filed as `Skills/<TYPE>/<Imperative Title>.md`, wikilinked `[[Imperative Title]]` (old kebab slugs stay registered as `aliases:`).
-> - **Add a skill:** copy `Skills/Skill TEMPLATE.md` → `Skills/<TYPE>/<Imperative Title>.md`, set the frontmatter (`type:` matching the folder, `trigger:`, `summary:`), fill `When / Steps / Gotchas / Done-when / Related`, regen the link map, add a row here.
+> - **Add or edit a skill:** run [[Author a Skill]] — draft from `Skills/Skill TEMPLATE.md` into `.claude/skills/<slug>/SKILL.md` (never the `Skills/` mirror), pass lint check 21 and the judgment review, ledger it in `SYSTEM/skill-impact.md`, regen mirrors + link map, add a row here.
 > - **Naming:** kebab-case slug; the old-style imperative title (`Imperative Title`) becomes the first alias so existing `[[Imperative Title]]` links keep resolving.
 > - `Skills/` is a **structural folder, not the inbox**.
 > - **Steps live in the skill; context lives in the concept** — skills link to their concept for the deeper why.
@@ -36,6 +36,7 @@ Skills for maintaining the knowledge base itself — always useful, ship with th
 | [[Optimize the knowledge base]] | monthly / when the KB feels bloated | efficiency pass: injection budget · index-as-map · frontmatter staleness · link-map · lint |
 | [[Audit the KB System]] | quarterly, or after a major structural change | the wide audit: 4 parallel auditors (structure/UX · interlinking · consistency · connected systems) → ranked report + phased fix plan; recurring findings promoted to lint checks |
 | [[Audit state freshness]] | monthly with the optimize pass, or when the index Quick map feels behind reality | the judgment layer of lint: verify every state-shaped claim on the always-loaded surfaces against its source note; replace drifted state in place |
+| [[Author a Skill]] | a skill is about to be created or edited | the one route for every new/edited skill — template → mechanical check (lint check 21) → judgment review → fresh-agent dry run → ledger + version + mirrors; rules in [[skill-authoring-best-practices]] |
 | [[Sync an improvement to CNTXT1]] | a generic change is already implemented privately and worth sharing | the ONLY outward path — manual copy + re-template + grep gate; the exception path — prefer authoring upstream-first (`AGENTS.md` § Privacy) |
 | [[Pull framework updates from CNTXT1]] | a kit improvement should land in your vault | git cherry-pick from the fetch-only `upstream` remote — the safe inbound direction |
 | [[Maintain Generated Sections]] | any file a script rewrites, a new data feed, or an "always current" requirement | RULE — hand config above a `<!-- generated -->` marker, machine content below with a stamp; generators fail loud; never hand-edit below the line |

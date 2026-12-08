@@ -9,7 +9,7 @@ not re-proposed next session. Index-not-record: the fuller reasoning lives in
 the session record it points at.
 
 **Format:** `- YYYY-MM-DD — [[Skill Title]] — ADOPTED|REJECTED|PARKED — <one-line change> — <one-line reason> — <pointer>`
-**Writers:** [[Close a Session]] step 3 (interactive; ADOPTED needs {{NAME}}'s word). Unattended jobs may write `PARKED` only.
+**Writers:** [[Close a Session]] step 3 and [[Author a Skill]] step 6 (interactive; ADOPTED needs {{NAME}}'s word). Unattended jobs may write `PARKED` only.
 **On ADOPTED:** bump the skill's `metadata.version` (major = steps change meaning, minor = steps added/clarified) and `updated:`, then rebuild mirrors (`uv run python SYSTEM/bin/build_claude_mirrors.py`).
 
 ## Ledger

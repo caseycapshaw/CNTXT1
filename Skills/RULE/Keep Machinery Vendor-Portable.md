@@ -6,13 +6,14 @@ frequency: always
 tools: []
 owner: "{{NAME}}"
 status: active
+version: "1.0"
 tags: [rule, kb-meta]
 aliases: [Keep Machinery Vendor-Portable, keep-machinery-vendor-portable, portability-rule]
 summary: Every enforced guarantee lives at a vendor-independent tier; harness surfaces accelerate but never solely carry it, and script failures are declared, never imitated.
 author_type: script
 ---
 
-> _Generated from `.claude/skills/keep-machinery-vendor-portable/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-08-27_
+> _Generated from `.claude/skills/keep-machinery-vendor-portable/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
 
 # Skill — Keep Machinery Vendor-Portable
 
