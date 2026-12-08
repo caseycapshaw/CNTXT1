@@ -15,7 +15,7 @@ script for *Claude*. The fastest path is to let Claude run it.
    the numbered content folders `00 daily/` … `05 concepts/`, plus `raw/` and `attachments/`,
    stays untracked — `git pull` brings framework updates), or copy the folder into your own private repo with this one as
    a fetch-only `upstream` (rename it however you like, e.g. `~/my-kb`).
-2. Open it in **Claude Code** (`cd` into the folder, run `claude`).
+2. Install [uv](https://docs.astral.sh/uv/) if you don't have it (required: setup and the health check run the kit's Python scripts through it), then open the folder in **Claude Code** (`cd` into it, run `claude`).
 3. Say: **`follow setup.md`**
 
 Claude will interview you, fill in the templated files, run one full
@@ -60,13 +60,19 @@ In `AGENTS.md`, replace the placeholders from the interview:
 - `{{CONTEXT_SHORTCUTS}}` → leave just the method shortcut for now; add concept shortcuts as they get created.
 
 Then update the header lines of `index.md` and `README.md` to name the user and
-their domain (replace the `{{...}}` placeholders there too).
+their domain (replace the `{{...}}` placeholders there too), and delete the kit
+banner (the quoted block above the title) at the top of `README.md`.
 
-Two placeholders live outside `AGENTS.md`:
-- `owner: "{{NAME}}"` in each `Skills/<TYPE>/*.md` skill → the user's name.
-- `{{PERSONAL_IDENTIFIERS}}` in `Skills/DO/Sync an Improvement to CNTXT1.md` → a
-  `|`-separated grep pattern of the user's personal identifiers (full name,
-  family members, employer, email domain — from the interview). **State the
+One placeholder and one private file live outside `AGENTS.md`:
+- `owner: "{{NAME}}"` in each `.claude/skills/<slug>/SKILL.md` → the user's name.
+  Edit these canonical files, never the generated `Skills/` mirrors, then rebuild
+  the mirrors: `uv run python SYSTEM/bin/build_claude_mirrors.py`.
+- The personal-identifier list → create `~/.config/cntxt1/personal-identifiers.txt`
+  (outside the repo, never committed): one pattern per line for the user's personal
+  identifiers (full name, family members, employer, email domain — from the
+  interview). Leave the `{{PERSONAL_IDENTIFIERS}}` placeholder in
+  `.claude/skills/sync-an-improvement-to-cntxt1/SKILL.md` as it is; it only stands
+  for that file. **State the
   privacy rule out loud while doing this:** this vault is private; personal
   content never leaves it; only re-templated framework improvements flow out,
   through that skill's grep gate (`SYSTEM/SCHEMA.md` § Privacy & content
@@ -81,7 +87,7 @@ Don't leave them with empty folders. Do one full pass so the method is demonstra
 3. **Seed 04 People/.** For each key person from Phase 1, create `04 People/<Full Name>.md` from `04 People/People TEMPLATE.md` and add a row to `05 concepts/contacts.md`. Even stubs (name + role + one-liner) are better than nothing — they can flesh them out later.
 4. **Seed the GTD stack.** For each area from Phase 1, create `02 Areas/<slug>.md` from `02 Areas/Area TEMPLATE.md` (fill `## Standard`, set `review:` + `reviewed:` to today). For the one finite outcome, create `03 Projects/<slug>.md` from `03 Projects/Project TEMPLATE.md` with `area:` up-linking the right area and at least one open `#action`. Optionally fill the `01 Horizons/` stubs (`vision.md`, `purpose-principles.md`, and one goal note in `Goals/`) — skip if they'd rather do it later; the placeholders are harmless.
 5. **Index.** Add the new concept (and the raw note) to `index.md` with a one-line summary. Confirm the People/Areas/Projects sections reflect the new notes, then run `SYSTEM/bin/build-link-map.sh` and `SYSTEM/bin/regen-all.sh`.
-6. **Log.** Append one line to `SYSTEM/log.md` (start it with today's date).
+6. **Log.** Add one line with `SYSTEM/bin/log-line "<text>"` (it adds today's date and writes to `SYSTEM/log.md`).
 
 Show the user the before/after so they connect the steps to the files.
 
@@ -144,7 +150,7 @@ For whichever they accept:
    Claude Desktop and verify the `cntxt-kb` tools appear.
 6. **Test immediately** — don't wait for the schedule: `daily-plan.sh --force`
    and `daily-summary.sh` by hand; show the user the generated note.
-7. **Record what was enabled** in `SYSTEM/log.md` (one line listing the options).
+7. **Record what was enabled** with `SYSTEM/bin/log-line "<text>"` (one line listing the options).
 
 Non-macOS: the scripts and hook port; launchd doesn't — offer cron/systemd
 equivalents but don't set them up unless asked.
@@ -242,9 +248,9 @@ Not required to start — see `SYSTEM/optional/automation/README.md` when you're
 If you'd rather not use the agent:
 
 1. Get the repo (clone it directly, or copy into your own private repo — see the easy-way step 1); open it in your editor.
-2. In `AGENTS.md`, `index.md`, and `README.md`, replace every `{{placeholder}}` with your details (delete `{{REPORTS_TO}}` / `{{CONTEXT_SHORTCUTS}}` if unused).
+2. In `AGENTS.md`, `index.md`, and `README.md`, replace every `{{placeholder}}` with your details and delete the kit banner at the top of `README.md` (delete `{{REPORTS_TO}}` / `{{CONTEXT_SHORTCUTS}}` if unused).
 3. Delete `raw/2026-01-01-example-capture.md`. Keep `05 concepts/karpathy-method.md` and `05 concepts/gtd.md`.
-4. Write your first real capture in `raw/YYYY-MM-DD-topic.md`, compile a concept into `05 concepts/`, add both to `index.md`, and log a line in `SYSTEM/log.md`. Create a first area (`02 Areas/Area TEMPLATE.md`) and project (`03 Projects/Project TEMPLATE.md`) the same way.
+4. Write your first real capture in `raw/YYYY-MM-DD-topic.md`, compile a concept into `05 concepts/`, add both to `index.md`, and log a line with `SYSTEM/bin/log-line "<text>"`. Create a first area (`02 Areas/Area TEMPLATE.md`) and project (`03 Projects/Project TEMPLATE.md`) the same way.
 5. (Optional, for the `Actions.md` dashboard) install the Obsidian **Tasks** plugin and point Obsidian at the folder.
 6. (Optional) adopt any of the automation pieces by hand — `SYSTEM/optional/automation/README.md` is the full walkthrough.
 

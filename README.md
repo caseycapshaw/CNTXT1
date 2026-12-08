@@ -1,3 +1,13 @@
+> **CNTXT1 is a starter kit for a personal knowledge base that an AI agent keeps for you.**
+> You drop in notes, transcripts and files; Claude Code files them, compiles them into linked,
+> evergreen pages and checks its own work, all as plain markdown you read in Obsidian. Your
+> content stays on your machine and out of this public repo. MIT licensed.
+>
+> **Start:** clone the repo, open it in Claude Code and say `follow setup.md` (about 15 minutes).
+>
+> *This page is the kit's template for your own hub: setup fills the `{{placeholders}}` below and
+> removes this banner.*
+
 # {{NAME}}'s Knowledge Base — Project Hub
 
 A **memory-first** knowledge base for {{DOMAIN}}. Durable facts compiled into
@@ -22,13 +32,15 @@ This KB is **two tools working together**:
 
 **Steps:**
 
-1. **Install both tools** — [Claude Code](https://claude.com/claude-code) (the agent) and [Obsidian](https://obsidian.md) (free).
+1. **Install the tools** — [Claude Code](https://claude.com/claude-code) (the agent), [Obsidian](https://obsidian.md) (free), and [uv](https://docs.astral.sh/uv/) (required: setup and the health check run the kit's Python scripts through it).
 2. **Get the repo — two modes:**
    - **Clone mode (simplest):** `git clone` this design repo and use it directly. Your
      personal content lives in the numbered content folders (`00 daily/` … `05 concepts/`,
      plus `raw/`, `attachments/`), which
      git **ignores by default** — nothing personal can be committed by accident, and
-     `git pull` brings framework updates any time without conflicts.
+     `git pull` brings framework updates. Setup and the generators do edit tracked files
+     (`AGENTS.md`, `index.md`, this README, the skills and their mirrors, the log and the
+     generated indexes), so a pull can ask you to merge those.
    - **Instance-repo mode (own history):** copy the folder into your own private repo
      and add this repo as a **fetch-only** `upstream` (push URL disabled) — pull
      framework updates inward with the shipped skill `Pull Framework Updates from
@@ -58,7 +70,7 @@ chained by frontmatter up-links (`area:` / `serves:` / `horizon:`):
 | `raw/` | Append-only source captures |
 
 Plus `Skills/` + `Agents/` (generated mirrors of the canonical `.claude/` skills and
-roles), `attachments/`, `excalidraw/`, and `SYSTEM/` (schema, scripts, ledgers).
+roles), `attachments/` (created the first time you add a file), `excalidraw/`, and `SYSTEM/` (schema, scripts, ledgers).
 Folder names live in one place, `SYSTEM/bin/kb-folders.json`. Coming from the older
 `Knowledge/` layout? See [`MIGRATING.md`](MIGRATING.md).
 
@@ -71,13 +83,13 @@ get triaged into `raw/` and compiled into `05 concepts/`. The only permanent roo
 residents are `README.md`, `index.md`, `Actions.md`, `CLAUDE.md`, and `AGENTS.md` — **if you
 see anything else loose at the root, it's waiting to be filed** (ask Claude to
 "file the inbox" or "run the knowledge health check"). Full method in
-[AGENTS.md](SYSTEM/SCHEMA.md).
+[SCHEMA.md](SYSTEM/SCHEMA.md).
 
 ## Project memory
 
 | Doc | Use it for |
 | :-- | :-- |
-| [AGENTS.md](SYSTEM/SCHEMA.md) · [index.md](index.md) | The knowledge base, structured with the Karpathy compiler method. Read AGENTS.md (how it works) then index.md (the map). Concepts in `05 concepts/`, sources in `raw/`. |
+| [SCHEMA.md](SYSTEM/SCHEMA.md) · [index.md](index.md) | The knowledge base, structured with the Karpathy compiler method. Read SCHEMA.md (how it works) then index.md (the map). Concepts in `05 concepts/`, sources in `raw/`. |
 | [Actions.md](Actions.md) | The single live to-do view — every open `#action` across the KB (needs the Obsidian **Tasks** plugin). |
 
 ---
