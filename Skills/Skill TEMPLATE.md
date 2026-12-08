@@ -64,7 +64,8 @@ CONVENTIONS (delete in real skills)
   SKILL.md body ≥ 500 lines; a reference .md not linked from SKILL.md, linking a further .md, or >100 lines
   without a "## Contents" list. Reference bulk (long recipes, examples, style guides) goes in a reference
   file in the skill folder, linked directly from SKILL.md (one level deep).
-• No "When to run this" section — the When banner above already says it.
+• New skills: no "When to run this" section — the cue goes in the When banner and the description,
+  preconditions in Dependencies, when-NOT-to-run cases in Gotchas. Older skills may keep theirs.
 • `summary:` is what index tables show — one stable sentence, no trailing "use when …".
 • CANONICAL HOME (standard Claude/Grok configuration, 2026-08-27): author the skill
   at .claude/skills/<kebab-slug>/SKILL.md — top-level `name:` + `description:` (the

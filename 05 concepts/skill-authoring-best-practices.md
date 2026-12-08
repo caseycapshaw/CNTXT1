@@ -14,8 +14,12 @@ Primary source: Anthropic's [Skill authoring best practices](https://platform.cl
 
 ## Hard rules (frontmatter — validated)
 - `name`: ≤64 chars, lowercase letters/numbers/hyphens only, no XML tags, must not contain "anthropic" or "claude".
-- `description`: non-empty, ≤1,024 chars, no XML tags, **third person**, says **what it does + when to use it** with
-  the trigger terms the agent will match on. (It's injected into the system prompt and drives skill selection.)
+- `description`: non-empty, ≤1,024 chars, no XML tags, says **what it does + when to use it** with the trigger terms
+  the agent will match on — here, a sentence starting "Use …" (e.g. "Use when …"). (It's injected into the system
+  prompt and drives skill selection.)
+- **Voice:** Anthropic's guide asks for third person ("Creates …"). This KB also accepts a verb-first or noun phrase
+  ("Run the …", "The single-door …") — several shipped skills open that way — but never "I" or "you". This is the
+  rule [[Author a Skill]] step 4 reviews against.
 
 ## Structure
 - **SKILL.md body under 500 lines** — an overview that points to detail files (progressive disclosure).
