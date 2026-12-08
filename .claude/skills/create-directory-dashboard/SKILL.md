@@ -10,6 +10,7 @@ metadata:
   tools: ["Obsidian Bases (core plugin)", "Read", "Write"]
   owner: "{{NAME}}"
   status: active
+  version: "1.0"
   tags: [format, kb-meta]
   aliases: ["Create a directory dashboard", "Directory dashboard", "Create a Bases dashboard", "create-directory-dashboard"]
   summary: Produces an Obsidian Bases `.base` dashboard file that renders a live, filterable frontmatter table for one content folder.

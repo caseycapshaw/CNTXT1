@@ -6,13 +6,14 @@ frequency: ad-hoc
 tools: ["Obsidian Bases (core plugin)", "Read", "Write"]
 owner: "{{NAME}}"
 status: active
+version: "1.0"
 tags: [format, kb-meta]
 aliases: ["Create a directory dashboard", "Directory dashboard", "Create a Bases dashboard", "create-directory-dashboard"]
 summary: Produces an Obsidian Bases `.base` dashboard file that renders a live, filterable frontmatter table for one content folder.
 author_type: script
 ---
 
-> _Generated from `.claude/skills/create-directory-dashboard/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-09-28_
+> _Generated from `.claude/skills/create-directory-dashboard/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
 
 # Skill — Create Directory Dashboard
 

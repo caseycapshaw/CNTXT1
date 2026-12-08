@@ -100,7 +100,7 @@ Law: `SYSTEM/SCHEMA.md` § Conventions. Operating subset:
 - **Raw notes:** append-only, dated (`YYYY-MM-DD-topic.md`). Never delete or rewrite.
 - **Concept articles:** evergreen — rewrite in place. Frontmatter: `type: concept` · `description:` (one *stable* sentence — single-sources the index one-liner) · `updated:` (bump on every meaningful rewrite) · `status: current` · `tags:`.
 - **Projects / Areas:** orientation sections are script-capped (`## Now & next` ≤500 words, `## Milestones` ≤400); overflow history moves verbatim to `trails/<slug>-trail.md`. Every active project carries ≥1 open `#action`; every area carries a recent `reviewed:`.
-- **Mirrors:** edit `.claude/skills/<slug>/SKILL.md` / `.claude/agents/<role>.md`, never the `Skills/` or `Agents/*.md` mirror; regenerate with `SYSTEM/bin/build_claude_mirrors.py`.
+- **Mirrors:** edit `.claude/skills/<slug>/SKILL.md` / `.claude/agents/<role>.md`, never the `Skills/` or `Agents/*.md` mirror; regenerate with `SYSTEM/bin/build_claude_mirrors.py`. New/edited skills go through [[Author a Skill]] (template → judgment review → dry run → ledger); lint check 21 enforces the mechanical rules and WARNs on dated detail (SCHEMA § Skills).
 - **Index is a pure map:** `index.md` opens with a **Quick map** skeleton (one stable line per concept/project/area) that fits the session-start injection budget. Change history lives in `SYSTEM/log.md`, **never** in `index.md`.
 - **Human text in mixed notes:** wrap in `> [!human]` — machines integrate around it, never edit the quoted text.
 - **Secret hygiene:** never print credential/config stores (`.env`, `~/.config/*` secrets, password-manager values) — inspect by key name or length only; a leak into session output means rotate.

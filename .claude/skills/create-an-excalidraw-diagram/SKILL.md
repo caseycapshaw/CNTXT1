@@ -10,6 +10,7 @@ metadata:
   tools: ["Excalidraw (Obsidian plugin)", "python3 (stdlib only)", "mermaid"]
   owner: "{{NAME}}"
   status: active
+  version: "1.0"
   tags: [format, kb-meta]
   aliases: ["Create an Excalidraw diagram", "Create Excalidraw", "Make an Excalidraw diagram", "Excalidraw diagram", "create-an-excalidraw-diagram"]
   summary: Produces an editable Excalidraw diagram in excalidraw/, embedded in its home note.

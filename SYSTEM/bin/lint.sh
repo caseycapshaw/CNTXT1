@@ -14,7 +14,8 @@
 # (17) link-map no duplicate keys / no [[aliases:]], (18) Quick map skeleton
 # has no ISO dates or status words, (19) no file-sync conflict copies,
 # (20) lookup benchmark (kb_lookup still finds the known recall cases; a row
-# whose note is gone is a WARN).
+# whose note is gone is a WARN), (21) skills follow the authoring rules
+# (check_skills.py; dated detail in Steps/Gotchas is a WARN).
 # Exit 0 = pass, 1 = problems.
 #
 # Generated-view checks (13, 14, 15/15a/15b/15c) and word caps (11) are
@@ -423,6 +424,24 @@ else
   # No FAIL line means the script itself crashed — show everything it said.
   if printf '%s\n' "$lbout" | grep -q '^FAIL'; then lbshow=$(printf '%s\n' "$lbout" | grep -E '^(FAIL|WARN)'); else lbshow=$lbout; fi
   printf '%s\n' "$lbshow" | while IFS= read -r w; do note "$w"; done
+fi
+
+# ---- 21. Skills follow the authoring rules (hard FAIL) ---------------------
+# Every canonical .claude/skills/<slug>/SKILL.md meets the mechanical rules of
+# [[skill-authoring-best-practices]] — name/description limits + a "Use when"
+# clause, metadata.version, body < 500 lines, reference files linked one level
+# deep from SKILL.md with a Contents list when > 100 lines. Judgment rules
+# (degrees of freedom, loops, conciseness) stay a review pass. Dated detail in
+# Steps/Gotchas is a WARN (never FAIL) pointing at [[Author a Skill]].
+if skillout=$(python3 SYSTEM/bin/check_skills.py 2>&1); then
+  ok "skills follow the authoring rules (check_skills.py)"
+  if printf '%s\n' "$skillout" | grep -q '^WARN'; then
+    printf 'WARN  skill body has dated detail — move it to ## History ([[Author a Skill]]):\n'
+    printf '%s\n' "$skillout" | grep '^WARN' | while IFS= read -r w; do note "${w#WARN }"; done
+  fi
+else
+  bad "skill authoring rules violated (see [[skill-authoring-best-practices]]):"
+  printf '%s\n' "$skillout" | grep '^FAIL' | while IFS= read -r w; do note "$w"; done
 fi
 
 echo

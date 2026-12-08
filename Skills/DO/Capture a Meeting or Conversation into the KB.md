@@ -6,13 +6,14 @@ frequency: ad-hoc
 tools: ["Write", "Edit", "Read"]
 owner: "{{NAME}}"
 status: active
+version: "1.0"
 tags: [do, kb-meta]
 aliases: ["Capture a meeting or conversation into the KB", "capture-a-meeting-or-conversation-into-the-kb"]
 summary: Turns a meeting, conversation, or document into a dated raw/ capture compiled into 05 concepts/.
 author_type: script
 ---
 
-> _Generated from `.claude/skills/capture-a-meeting-or-conversation-into-the-kb/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-08-27_
+> _Generated from `.claude/skills/capture-a-meeting-or-conversation-into-the-kb/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
 
 # Skill — Capture a meeting or conversation into the KB
 

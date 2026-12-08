@@ -51,13 +51,14 @@ _Generated 2026-09-28 by `SYSTEM/bin/build_index_lists.py` from each note's `des
 
 ## Concepts (compiled, queryable truth)
 <!-- concepts:auto:start -->
-_Generated 2026-09-28 by `SYSTEM/bin/build_index_lists.py` from each note's `description:` frontmatter — do not hand-edit between the markers. To change an entry, edit that concept note's `description:` and regenerate (SYSTEM/bin/regen-all.sh)._
+_Generated 2026-12-08 by `SYSTEM/bin/build_index_lists.py` from each note's `description:` frontmatter — do not hand-edit between the markers. To change an entry, edit that concept note's `description:` and regenerate (SYSTEM/bin/regen-all.sh)._
 
 - **[[contacts]]** — The People index — the who-for-what map and grouped tables over the 04 People/ folder.
 - **[[first-principles-thinking]]** — First-principles thinking and the DARE framework (Decompose, Audit, Recombine, Experiment) — reasoning from essentials instead of inherited assumptions, with AIM-structured prompts that force an AI off the conventional-wisdom average.
 - **[[gtd]]** — David Allen's Getting Things Done — the five-step workflow, the six Horizons of Focus, and the project-vs-area distinction built into this KB's 03 Projects / 02 Areas / 01 Horizons stack.
 - **[[karpathy-method]]** — The LLM-maintained wiki architecture this KB is built on — raw→compile→index→lint, replacing RAG at personal scale.
 - **[[open-knowledge-format]]** — Google's OKF v0.1 — the open interchange standard for Karpathy-style LLM wikis, how a CNTXT1 vault maps to it, and how to adopt it at the boundaries.
+- **[[skill-authoring-best-practices]]** — The checkable rules for writing Agent Skills (SKILL.md + reference files), from Anthropic's skill-authoring best practices — the compliance standard for this KB's `.claude/skills/`.
 - **[[skills]]** — The skills index — the how-do-I-X map and grouped tables over the Skills/ folder.
 <!-- concepts:auto:end -->
 

@@ -10,6 +10,7 @@ metadata:
   tools: ["cmux", "Claude Code"]
   owner: "{{NAME}}"
   status: active
+  version: "1.0"
   tags: [do, kb-meta]
   aliases: ["Spawn subagent panes in a CMUX workspace", "Spawn subagent panes", "Fan out subagents", "Subagent panes", "Spawn workers in panes", "spawn-subagent-panes-in-a-cmux-workspace"]
   summary: Fans a task out into N worker agents running in split CMUX panes, each driven through the four-verb loop and torn down when finished.

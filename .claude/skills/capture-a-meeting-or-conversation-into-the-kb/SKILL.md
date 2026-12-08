@@ -10,6 +10,7 @@ metadata:
   tools: ["Write", "Edit", "Read"]
   owner: "{{NAME}}"
   status: active
+  version: "1.0"
   tags: [do, kb-meta]
   aliases: ["Capture a meeting or conversation into the KB", "capture-a-meeting-or-conversation-into-the-kb"]
   summary: Turns a meeting, conversation, or document into a dated raw/ capture compiled into 05 concepts/.

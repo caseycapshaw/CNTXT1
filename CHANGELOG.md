@@ -3,6 +3,35 @@
 Notable framework changes to the CNTXT1 starter kit. Newest first. (Your instance's
 own history lives in its `SYSTEM/log.md`.)
 
+## 2026-12-08 — skill-authoring gate
+
+Every new or edited skill now goes through one route, so a skill that passes lint but
+carries incident notes in its steps, or no confirm gate on an irreversible step, gets
+caught before it ships.
+
+- **[[Author a Skill]]** (`.claude/skills/author-a-skill/`) — the required route:
+  draft from the template → mechanical check → judgment review (description, timeless
+  body, freedom matches risk, loops, dependencies, concise, observable done-when,
+  privacy) → fresh-agent dry run → ledger line + version bump + mirrors + log.
+- **Lint check 21** — `SYSTEM/bin/check_skills.py` (stdlib only) FAILs on the
+  mechanical rules: `name` = folder, ≤64 chars of `a-z0-9-`, no "claude"/"anthropic";
+  `description` ≤1,024 chars, no XML tag, a sentence starting "Use …" that says when (e.g. "Use when …"); `metadata.version`;
+  body < 500 lines; reference `.md` files linked one level deep from SKILL.md, with a
+  `## Contents` list past 100 lines. Dated detail in `## Steps` / `## Gotchas` is a WARN
+  (move it to `## History`). Tests in `SYSTEM/bin/tests/test_check_skills.py`.
+- **`05 concepts/skill-authoring-best-practices.md`** — the rules, from Anthropic's
+  skill-authoring best practices.
+- **SCHEMA § Skills** gains the authoring rules; `AGENTS.md`'s Mirrors line points at
+  the route; `SYSTEM/skill-impact.md` names Author a Skill as a writer.
+- **`Skills/Skill TEMPLATE.md`** — adds `version:` / `updated:`, a `## Dependencies`
+  section (replacing *When to run this*, which the banner already covers), freedom-per-step
+  guidance in `## Steps`, and an optional `## History`.
+- Shipped skills that lacked `metadata.version` now carry `"1.0"`. **Existing vaults:**
+  check 21 is a hard FAIL, so lint stays red until your own skills comply. After pulling,
+  run `python3 SYSTEM/bin/check_skills.py` and fix everything it names — each FAIL line
+  says what to change. The commonest is a missing version: add `version: "1.0"` under
+  `metadata:`.
+
 ## 2026-12-08 — lookup rule
 
 An agent that greps the vault, truncates the output and reports "not in the KB" is
