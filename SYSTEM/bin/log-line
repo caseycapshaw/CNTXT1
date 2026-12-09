@@ -2,6 +2,9 @@
 """log-line — append one entry to the KB log, the one-writer way (SCHEMA § One log writer).
 
     SYSTEM/bin/log-line "<text>"        # "- YYYY-MM-DD — " is added unless the text already starts with it
+    SYSTEM/bin/log-line --is-writer     # exit 0 if this host is the writer (or there is no conf), else 1;
+                                        # prints the writer's name (empty with no conf). Shell scripts use it
+                                        # for the one-writer rules (SCHEMA § One writer per file, One git writer)
 
 On the writer host (SYSTEM/writer-host.conf `host=`) it appends to SYSTEM/log.md. Anywhere else it
 appends to this host's own sidecar, SYSTEM/log.d/<YYYY-MM>.<host>.md, which no other host writes; the
@@ -72,6 +75,10 @@ def main(argv):
     if len(argv) < 2 or argv[1] in ("-h", "--help"):
         print(__doc__, file=sys.stderr)
         return 2
+    if argv[1] == "--is-writer":
+        w = writer_host(VAULT)
+        print(w or "")
+        return 0 if w is None or this_host() == w else 1
     try:
         path = write(VAULT, " ".join(argv[1:]))
     except ValueError as e:

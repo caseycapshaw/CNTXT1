@@ -226,6 +226,73 @@ class BlockTests(unittest.TestCase):
                 self.assertFalse(T.is_handwritten_action(line))
 
 
+class WriteBlockTests(unittest.TestCase):
+    """write_block(): the mirror never clobbers a note being edited (compare-and-swap)."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.d, ignore_errors=True)
+        self.note = self.d / "n.md"
+        self.note.write_text("# N\n\n## Related\n", encoding="utf-8")
+        os.utime(self.note, ns=(1_700_000_000_000_000_000, 1_700_000_000_000_000_000))
+
+    def test_writes_with_the_notes_own_mtime_plus_one_ms(self):
+        before = self.note.stat()
+        self.assertEqual(T.write_block(self.note, "- Buy lumber"), "written")
+        self.assertIn("- Buy lumber", self.note.read_text())
+        after = self.note.stat()
+        self.assertEqual(after.st_mtime_ns, before.st_mtime_ns + 1_000_000)
+        self.assertEqual(after.st_mode, before.st_mode)
+        self.assertEqual([p.name for p in self.d.iterdir()], ["n.md"])  # no temp file left
+
+    def test_same_block_is_unchanged(self):
+        T.write_block(self.note, "- a")
+        self.assertEqual(T.write_block(self.note, "- a"), "unchanged")
+
+    def test_stale_expected_text_is_skipped(self):
+        self.assertEqual(T.write_block(self.note, "- a", expected="# older\n"), "changed")
+        self.assertNotIn("- a", self.note.read_text())
+
+    def test_edit_landing_mid_write_wins(self):
+        real = T.upsert_block
+
+        def edit_then_upsert(text, body):
+            self.note.write_text("# N\n\nA human typed this.\n", encoding="utf-8")
+            return real(text, body)
+        orig, T.upsert_block = T.upsert_block, edit_then_upsert
+        try:
+            self.assertEqual(T.write_block(self.note, "- a"), "changed")
+        finally:
+            T.upsert_block = orig
+        self.assertEqual(self.note.read_text(), "# N\n\nA human typed this.\n")
+        self.assertEqual([p.name for p in self.d.iterdir()], ["n.md"])
+
+    def test_broken_markers_are_left_alone(self):
+        self.note.write_text("# N\n" + T.BLOCK_START + "\n- x\n", encoding="utf-8")
+        self.assertEqual(T.write_block(self.note, "- a"), "broken")
+
+    def test_crlf_note_keeps_its_line_endings(self):
+        self.note.write_bytes(b"# N\r\n\r\nbody\r\n")
+        self.assertEqual(T.write_block(self.note, "- a"), "written")
+        data = self.note.read_bytes()
+        self.assertIn(b"# N\r\n\r\nbody\r\n", data)
+        self.assertIn(b"- a\r\n", data)
+        self.assertEqual(data.count(b"\n"), data.count(b"\r\n"))  # no bare LF mixed in
+        self.assertEqual(T.write_block(self.note, "- a"), "unchanged")
+
+    def test_non_utf8_note_is_left_alone(self):
+        self.note.write_bytes(b"# N\xff\n")
+        self.assertEqual(T.write_block(self.note, "- a"), "unreadable")
+        self.assertEqual(self.note.read_bytes(), b"# N\xff\n")
+
+    def test_symlinked_note_stays_a_symlink(self):
+        link = self.d / "link.md"
+        link.symlink_to(self.note)
+        self.assertEqual(T.write_block(link, "- a"), "written")
+        self.assertTrue(link.is_symlink())
+        self.assertIn("- a", self.note.read_text())
+
+
 class LintCheckTests(Fixture):
     BODY = ("- [ ] hand-written #action\n- [ ] queue #action #auto\n- [x] history #action\n"
             "```\n- [ ] example #action\n```\n"

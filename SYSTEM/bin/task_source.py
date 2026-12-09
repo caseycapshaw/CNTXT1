@@ -45,9 +45,11 @@ your app; any app with an API or export works):
      <!-- tasks:mirror:start --> and <!-- tasks:mirror:end --> (exactly one pair
      per note; upsert_block() below does the insert/replace). Render the tasks as
      plain bullets (`- Buy lumber 📅 2026-01-20`), never `#action` checkboxes.
-  3. Recommended: never clobber a note being edited — re-read the note right
-     before writing and skip it if it changed since you read it (compare-and-
-     swap), and leave a note whose markers are broken alone (lint FAILs it).
+  3. Recommended: never clobber a note being edited — write blocks with
+     write_block() below, which re-reads the note right before writing and
+     skips it if it changed (compare-and-swap), leaves a note whose markers are
+     broken alone (lint FAILs it), and stamps the note's own mtime + 1 ms so a
+     file-sync conflict keeps the human edit (SCHEMA § One writer per file).
   4. Optionally drain the outbox (task_outbox.py documents the request format).
 
 Records: actions.py's row shape (home, line, text, priority, auto, date,
@@ -71,8 +73,10 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import posixpath
 import re
+import secrets
 import sys
 from pathlib import Path
 
@@ -333,6 +337,59 @@ def upsert_block(text: str, body: str) -> str:
         if i > 0 and ln.startswith(_ANCHORS):
             return "".join(lines[:i]) + "## Tasks\n\n" + block + "\n\n" + "".join(lines[i:])
     return text.rstrip("\n") + "\n\n## Tasks\n\n" + block + "\n"
+
+
+def write_block(path, body: str, expected: str | None = None) -> str:
+    """Write the note's mirror block without clobbering an edit in progress.
+
+    Compare-and-swap: `expected` is the note text the caller based its work on
+    (default: what this call reads first). The note is re-read just before the
+    atomic replace, and if its text or mtime moved, nothing is written. The new
+    file gets the note's own mtime + 1 ms, so when a file-sync tool (Syncthing
+    and kin) meets a concurrent edit, the edit (newer) wins and the mirror's
+    copy becomes the conflict copy; the next mirror run rewrites the block.
+    Side effects of that backdating: the note doesn't look "changed today" to
+    mtime-based tools, and on file systems that round times to a second or
+    more the +1 ms vanishes, so a sync tool that compares size + mtime may miss
+    a same-size rewrite until the note's next real edit. A symlinked note is
+    written through to its target; mode (and, where allowed, owner) is kept; a
+    note in CRLF keeps CRLF.
+    Returns "written", "unchanged", "changed" (someone edited it; retry next
+    run), "broken" (unbalanced markers; left for lint and a human) or
+    "unreadable" (not UTF-8; left alone). A missing note raises
+    FileNotFoundError."""
+    path = Path(path).resolve()
+    st = path.stat()
+    try:
+        text = path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        return "unreadable"
+    if expected is not None and text != expected:
+        return "changed"
+    try:
+        new = upsert_block(text, body)
+    except BrokenBlock:
+        return "broken"
+    if "\r\n" in text and text.count("\n") == text.count("\r\n"):
+        new = new.replace("\r\n", "\n").replace("\n", "\r\n")
+    if new == text:
+        return "unchanged"
+    tmp = path.with_name(f".{path.name}.mirror-{os.getpid()}-{secrets.token_hex(4)}.tmp")
+    try:
+        tmp.write_bytes(new.encode("utf-8"))
+        os.chmod(tmp, st.st_mode & 0o7777)
+        try:
+            os.chown(tmp, st.st_uid, st.st_gid)
+        except (OSError, AttributeError):
+            pass  # only root may give a file away; keep going
+        os.utime(tmp, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000))
+        if path.stat().st_mtime_ns != st.st_mtime_ns or path.read_bytes() != text.encode("utf-8"):
+            return "changed"
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    return "written"
 
 
 def is_handwritten_action(line: str) -> bool:

@@ -287,8 +287,12 @@ echo "Spliced summary into $note. Lint: $verdict"
 #    rollback layer against hallucination propagation; a snapshot only exists
 #    if it's committed. Best-effort: a failed push never fails the job.
 #    (No-ops harmlessly if the vault isn't a git repo or has no remote.)
+#    One git writer (SCHEMA): on a multi-machine vault only the writer host
+#    (SYSTEM/writer-host.conf) commits; anywhere else this step is skipped.
 # ---------------------------------------------------------------------------
-if git -C "$vault" rev-parse --git-dir >/dev/null 2>&1; then
+if [ -f "$vault/SYSTEM/writer-host.conf" ] && [ -f "$vault/SYSTEM/bin/log-line" ] && ! w="$(python3 "$vault/SYSTEM/bin/log-line" --is-writer)"; then
+  echo "Not the writer host (${w:-unknown}) — skipping the git snapshot; the writer commits."
+elif git -C "$vault" rev-parse --git-dir >/dev/null 2>&1; then
   # Fold other hosts' log sidecars first (fold_log.py refuses off the writer host).
   [ -x "$vault/SYSTEM/bin/fold_log.py" ] && { "$vault/SYSTEM/bin/fold_log.py" || true; }
   if [ -n "$(git -C "$vault" status --porcelain)" ]; then
