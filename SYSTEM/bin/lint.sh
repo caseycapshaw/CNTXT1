@@ -80,7 +80,7 @@ capFAIL()   { softFAIL "$1" "over cap — run SYSTEM/bin/cap_overflow.py --write
 anchors="README.md index.md Actions.md CLAUDE.md AGENTS.md"
 structural="${KB_CONCEPTS} ${KB_PROJECTS} ${KB_AREAS} ${KB_HORIZONS} SYSTEM Agents raw ${KB_DAILY} ${KB_PEOPLE} Skills attachments docs excalidraw"
 # Template-only artifacts (present in the starter kit; absent in a live vault — harmless either way).
-template_extras="setup.md LICENSE MIGRATING.md CHANGELOG.md"
+template_extras="setup.md LICENSE MIGRATING.md CHANGELOG.md brand"
 # Python tooling files (schema validation layer, managed by uv).
 tooling="pyproject.toml uv.lock"
 # Standing root files (machinery write-targets, not inbox items) — one per line.

@@ -1,0 +1,26 @@
+/* CNTXT1 brand tokens — one hue (deep purple) on a warm cream ground.
+   Use roles in UI, never raw ramp steps. Contrast (WCAG): ink on ground 14.6:1, muted 8.5:1,
+   accent 11.3:1, brand 5.5:1. */
+:root {
+  /* Ramp: Material Deep Purple 50–900, tuned so the 500 is #6F4FB8 and the 800 is #3B2670 */
+  --c50:#F3EFFA; --c100:#E3DAF3; --c200:#C3B3E3; --c300:#A892D8; --c400:#8C6FCB;
+  --c500:#6F4FB8; --c600:#5E42A6; --c700:#4F3591; --c800:#3B2670; --c900:#26184B;
+
+  /* Roles (light) */
+  --ground:#FBF4E6;          /* warm cream */
+  --surface:#FFFFFF;         /* cards on the ground */
+  --ink:var(--c900);
+  --muted:var(--c700);
+  --line:var(--c100);
+  --accent:var(--c800);      /* primary buttons, links */
+  --on-accent:#FBF4E6;
+  --brand:var(--c500);       /* the 1 in the wordmark, marks, large accents */
+
+  /* Dark ground used by the *-on-dark files: cream ink, the 300 for the 1 (6.9:1) */
+  --dark-ground:#160E2C;
+
+  /* Type (all SIL OFL) */
+  --font-display:"DM Sans", system-ui, sans-serif;   /* weight 900, tracking -0.035em */
+  --font-ui:"Geist", system-ui, sans-serif;
+  --font-mono:"Geist Mono", ui-monospace, monospace;
+}

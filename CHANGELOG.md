@@ -3,6 +3,16 @@
 Notable framework changes to the CNTXT1 starter kit. Newest first. (Your instance's
 own history lives in its `SYSTEM/log.md`.)
 
+## 2026-12-09 — brand kit
+
+CNTXT1 now has a logo and a small brand kit in `brand/`: the honeycomb mark and its small
+cut, the wordmark (DM Sans 900, outlined), horizontal lockups for light and dark grounds,
+PNG sizes, a GitHub social preview, colour tokens and a README. `brand/build.py`
+generates every SVG and PNG.
+
+- `lint.sh` check 1 lists `brand` with the other kit-only root items, so it isn't flagged
+  as un-triaged; `SYSTEM/SCHEMA.md` and `AGENTS.md` list it too. Your own vault doesn't need the folder; delete it if you like.
+
 ## 2026-12-09 — robustness fixes for the project-folder mover and the daily plan
 
 Small fixes left over from the review of the cleanup below. None of them lost data.
