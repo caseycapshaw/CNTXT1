@@ -75,10 +75,16 @@ fi
 #     show nothing; list the app's priority tasks instead, as plain bullets.
 ts="$VAULT/SYSTEM/bin/task_source.py"
 conf_note=""
-task_src="$(python3 "$ts" --vault "$VAULT" source 2>/dev/null)" || {
+task_src=notes   # no task_source.py (a vault older than it): notes, no warning
+[ -f "$ts" ] && { task_src="$(python3 "$ts" --vault "$VAULT" source 2>/dev/null)" || {
+  rc=$?   # 2 = the conf failed to parse; anything else = the script itself didn't run
   task_src=notes
-  [ -f "$VAULT/SYSTEM/task-source.conf" ] && conf_note="> ⚠️ SYSTEM/task-source.conf has an error — run SYSTEM/bin/task_source.py status"
-}
+  if [ "$rc" -eq 2 ] && [ -f "$VAULT/SYSTEM/task-source.conf" ]; then
+    conf_note="> ⚠️ SYSTEM/task-source.conf has an error — run SYSTEM/bin/task_source.py status"
+  else
+    conf_note="> ⚠️ SYSTEM/bin/task_source.py failed to run (exit $rc) — showing tasks from notes; run it by hand to see why"
+  fi
+}; }
 if [ "$task_src" = external ]; then
   prio="$(python3 "$ts" --vault "$VAULT" priority --limit 10 2>/dev/null)"
   [ -z "$prio" ] && prio="(no priority tasks in the task app)"
@@ -237,7 +243,7 @@ date: $today
 
 > The 8am job reached your calendar but couldn't reach the API (likely VPN/network
 > not up yet), so the full plan wasn't generated. Your schedule is below. **Retry**
-> to fill in open #actions + priorities:
+> to fill in open tasks + priorities:
 >
 > \`\`\`sh
 > ~/.claude/hooks/daily-plan.sh --force
@@ -251,7 +257,7 @@ $cal
 $stub_focus
 
 ## Priorities anchor
-_Pending — retry above to populate (open #actions render live above)._
+_Pending — retry above to populate (open tasks are listed above)._
 
 ## Notes
 

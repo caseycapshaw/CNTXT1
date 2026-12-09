@@ -422,6 +422,143 @@ class MoverTests(unittest.TestCase):
         self.assertIn("refusing: no write permission on 05 concepts —", r.stderr)
         self.assertTrue((v / P / "alpha.md").is_file())
 
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root ignores permissions")
+    def test_unreadable_sibling_folder_is_refused_not_a_traceback(self):
+        v = self.vault({f"{P}/shed.md": NOTE, f"{P}/shed/q.md": "q"})
+        (v / P / "shed").chmod(0o000)
+        self.addCleanup((v / P / "shed").chmod, 0o755)
+        r = self.run_mover(v, "shed", "--write")
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertIn(f"refusing {P}/shed.md: can't read {P}/shed/", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertTrue((v / P / "shed.md").is_file())
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root ignores permissions")
+    def test_unreadable_folder_elsewhere_is_a_warning(self):
+        v = self.vault({f"{P}/alpha.md": NOTE, "05 concepts/locked/c.md": "[a](../../03%20Projects/alpha.md)\n"})
+        (v / "05 concepts" / "locked").chmod(0o000)
+        self.addCleanup((v / "05 concepts" / "locked").chmod, 0o755)
+        r = self.run_mover(v, "alpha")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("WARN skipped 05 concepts/locked/: can't read the folder", r.stderr)
+
+    def _with_rename_hook(self, v, hook, *args):
+        """Run the mover in-process; hook(src) runs right after each rename."""
+        import project_to_folder as M
+        from unittest import mock
+        real = M.os.rename
+
+        def rename_then(a, b):
+            real(a, b)
+            hook(Path(a))
+        err = io.StringIO()
+        with mock.patch.object(M.os, "rename", rename_then), contextlib.redirect_stderr(err), \
+                contextlib.redirect_stdout(io.StringIO()):
+            rc = M.main(["--vault", str(v), *args, "--write"])
+        return rc, err.getvalue()
+
+    def test_moved_note_vanishing_mid_batch_is_a_warning(self):
+        v = self.vault({f"{P}/alpha.md": NOTE + "[b](beta.md)\n", f"{P}/beta.md": NOTE, f"{P}/gamma.md": NOTE})
+
+        def delete_beta(src):
+            if src.name == "alpha.md":
+                (v / P / "beta.md").unlink()
+        rc, err = self._with_rename_hook(v, delete_beta, "alpha", "beta", "gamma")
+        self.assertEqual(rc, 3)
+        self.assertIn(f"WARN {P}/beta.md not moved (vanished)", err)
+        self.assertFalse((v / P / "beta").exists())             # the folder made for it is gone again
+        self.assertTrue((v / P / "gamma" / "gamma.md").is_file())  # the batch went on
+        self.assertTrue((v / P / "alpha" / "alpha.md").is_file())
+
+    def test_dest_appearing_mid_batch_is_never_overwritten(self):
+        # a sync tool delivers beta/beta.md after the plan: beta stays put and every link keeps reaching it
+        v = self.vault({f"{P}/alpha.md": NOTE + "[b](beta.md)\n", f"{P}/beta.md": NOTE + "mine [a](alpha.md)\n",
+                        "05 concepts/c.md": "[a](../03%20Projects/alpha.md) [b](../03%20Projects/beta.md)\n"})
+
+        def deliver_copy(src):
+            if src.name == "alpha.md":
+                (v / P / "beta").mkdir()
+                (v / P / "beta" / "beta.md").write_text("synced copy")
+        rc, err = self._with_rename_hook(v, deliver_copy, "alpha", "beta")
+        self.assertEqual(rc, 3)
+        self.assertIn(f"WARN {P}/beta.md not moved ({P}/beta/beta.md appeared meanwhile)", err)
+        self.assertEqual((v / P / "beta" / "beta.md").read_text(), "synced copy")
+        self.assertEqual((v / P / "beta.md").read_text(), NOTE + "mine [a](alpha/alpha.md)\n")  # left behind,
+        # its own link follows alpha
+        self.assertEqual((v / P / "alpha" / "alpha.md").read_text(), NOTE + "[b](../beta.md)\n")
+        self.assertEqual((v / "05 concepts" / "c.md").read_text(),
+                         "[a](../03%20Projects/alpha/alpha.md) [b](../03%20Projects/beta.md)\n")
+
+    def _deliver_beta_copy(self, v):
+        def hook(src):
+            if src.name == "alpha.md":
+                (v / P / "beta").mkdir()
+                (v / P / "beta" / "beta.md").write_text("synced copy")
+        return hook
+
+    def test_note_left_behind_names_its_human_links_correctly(self):
+        v = self.vault({f"{P}/alpha.md": NOTE, f"{P}/beta.md": NOTE + "> [!human] see [a](alpha.md)\n"})
+        rc, err = self._with_rename_hook(v, self._deliver_beta_copy(v), "alpha", "beta")
+        self.assertEqual(rc, 3)
+        self.assertIn(f"WARN left the > [!human] lines of {P}/beta.md alone; now stale there: "
+                      "alpha.md -> alpha/alpha.md", err)
+        self.assertEqual((v / P / "beta.md").read_text(), NOTE + "> [!human] see [a](alpha.md)\n")
+
+    def test_note_left_behind_and_edited_meanwhile_keeps_the_edit(self):
+        v = self.vault({f"{P}/alpha.md": NOTE, f"{P}/beta.md": NOTE + "[a](alpha.md)\n"})
+        deliver = self._deliver_beta_copy(v)
+
+        def deliver_and_edit(src):
+            deliver(src)
+            if src.name == "alpha.md":
+                with open(v / P / "beta.md", "a") as fh:
+                    fh.write("mine\n")
+        rc, err = self._with_rename_hook(v, deliver_and_edit, "alpha", "beta")
+        self.assertEqual(rc, 3)
+        self.assertNotIn("Traceback", err)  # the rescan read the edit: it is kept and the link still follows
+        self.assertEqual((v / P / "beta.md").read_text(), NOTE + "[a](alpha/alpha.md)\nmine\n")
+
+    def test_moved_note_human_links_named_with_the_real_target(self):
+        v = self.vault({f"{P}/alpha.md": NOTE + "> [!human] see [b](beta.md)\n", f"{P}/beta.md": NOTE})
+        rc, err = self._with_rename_hook(v, self._deliver_beta_copy(v), "alpha", "beta")
+        self.assertEqual(rc, 3)
+        self.assertIn(f"WARN left the > [!human] lines of {P}/alpha/alpha.md alone; now stale there: "
+                      "beta.md -> ../beta.md", err)
+
+    def test_human_warning_then_a_failed_edit_still_counts_and_finishes(self):
+        # a rescan WARN, then a moved note edited before its link rewrite: counted, no crash
+        v = self.vault({f"{P}/alpha.md": NOTE + "[s](alpha/s.md)\n", f"{P}/alpha/s.md": "s",
+                        f"{P}/beta.md": NOTE + "> [!human] see [a](alpha.md)\n"})
+        deliver = self._deliver_beta_copy(v)
+
+        def deliver_and_edit(src):
+            deliver(src)
+            if src.name == "alpha.md":
+                with open(v / P / "alpha" / "alpha.md", "a") as fh:
+                    fh.write("mine\n")
+        rc, err = self._with_rename_hook(v, deliver_and_edit, "alpha", "beta")
+        self.assertEqual(rc, 3)
+        self.assertIn(f"lines of {P}/beta.md alone; now stale there: alpha.md -> alpha/alpha.md", err)
+        self.assertIn(f"WARN {P}/alpha/alpha.md was edited during the run", err)
+        self.assertNotIn("Traceback", err)
+
+    def test_after_a_skipped_move_other_notes_human_links_are_rescanned(self):
+        v = self.vault({f"{P}/alpha.md": NOTE, f"{P}/beta.md": NOTE,
+                        "05 concepts/c.md": "> [!human] [a](../03%20Projects/alpha.md) [b](../03%20Projects/beta.md)\n"})
+        rc, err = self._with_rename_hook(v, self._deliver_beta_copy(v), "alpha", "beta")
+        self.assertEqual(rc, 3)
+        after = err.split("rescanning")[1]
+        self.assertIn("left the > [!human] lines of 05 concepts/c.md alone; now stale there: "
+                      "../03%20Projects/alpha.md -> ../03%20Projects/alpha/alpha.md", after)
+        self.assertNotIn("beta", after.split("05 concepts/c.md")[1].splitlines()[0])  # beta didn't move
+
+    def test_all_with_a_slug_is_refused(self):
+        v = self.vault({f"{P}/alpha.md": NOTE, f"{P}/beta.md": NOTE})
+        r = self.run_mover(v, "--all", "alpha", "--write")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("--all takes no slug or path", r.stderr)
+        self.assertTrue((v / P / "beta.md").is_file())
+
     def test_case_only_clash_refused(self):
         v = self.vault({f"{P}/Shed.md": NOTE, f"{P}/shed/q.md": "q", f"{P}/barn.md": NOTE})
         r = self.run_mover(v, "--all", "--write")

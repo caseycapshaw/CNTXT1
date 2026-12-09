@@ -32,7 +32,13 @@ The moved note gets the same care: its `> [!human]` lines are left alone with a
 WARN, a note with `author_type: human` is refused (move it by hand), it is
 rewritten atomically, and if it changed after the plan read it nothing moves
 (an edit landing mid-run is kept: that note moves unrewritten, with a WARN, exit 3).
-Unknown options are refused (exit 2). Not rewritten: reference-style link
+A moved note that vanishes mid-run, or whose <slug>/<slug>.md appears meanwhile (a sync
+tool delivering a copy), is left where it was with a WARN (exit 3) — the destination is
+re-checked right before each move; the other notes still move, no link is re-pointed at
+a note that didn't, and the links of a note left behind follow the notes that did. A folder
+that can't be listed is skipped with a WARN (its links aren't checked, as with an
+unreadable note; the exit code doesn't count them).
+Unknown options, and --all together with a slug, are refused (exit 2). Not rewritten: reference-style link
 definitions (`[1]: path.md`), links that match only by letter case, links whose
 file name is half percent-encoded or in another Unicode normal form than the file
 (kebab-case slugs avoid both), and links in symlinked files. Links inside code spans and fences are rewritten like any other.
@@ -49,6 +55,7 @@ permission, or anything that isn't a flat project note (nothing moves if any one
 refused). --vault PATH points at another vault
 (tests). Afterwards run SYSTEM/bin/regen-all.sh (link map + indexes).
 """
+import contextlib
 import os
 import re
 import secrets
@@ -114,9 +121,18 @@ def _case_clash(src: Path) -> list:
                   if n.casefold() in want and n not in (src.stem, src.name))
 
 
-def _vault_notes(vault: Path):
-    """Every .md file of the vault a link could live in (no symlinks, no tool folders)."""
-    for root, dirs, files in os.walk(vault):  # does not follow symlinked folders
+def _taken(folder: Path, name: str):
+    """The name already in folder that equals name up to letter case, or None."""
+    return next((n for n in os.listdir(folder) if n.casefold() == name.casefold()), None)
+
+
+def _vault_notes(vault: Path, warns: list):
+    """Every .md file of the vault a link could live in (no symlinks, no tool folders).
+    A folder that can't be listed is skipped with a WARN in warns."""
+    def unreadable(e):
+        rel = Path(e.filename).relative_to(vault) if Path(e.filename).is_relative_to(vault) else e.filename
+        warns.append(f"skipped {rel}/: can't read the folder ({e.strerror}) — check the links in it by hand")
+    for root, dirs, files in os.walk(vault, onerror=unreadable):  # does not follow symlinked folders
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
         for name in sorted(files):
             p = Path(root) / name
@@ -174,10 +190,10 @@ def _rewrite_outside_human(text: str, old_dir: Path, new_dir: Path, plan_map: di
 def _incoming(vault: Path, pairs: list, plan_map: dict):
     """Edits that re-point links in other notes at the moved notes.
     -> ([(path, original_bytes, new_bytes, changes)], [warnings])"""
-    moving = {_key(src) for src, _ in pairs}
+    moving = {_key(p) for pair in pairs for p in pair}  # dest too: a rescan runs after the moves
     needles = {s for src, _ in pairs for s in (src.stem.encode(), quote(src.stem).encode())}
     edits, warns = [], []
-    for f in _vault_notes(vault):
+    for f in _vault_notes(vault, warns):
         if _key(f) in moving:
             continue
         rel = f.relative_to(vault)
@@ -271,9 +287,13 @@ def plan(vault: Path, args: list, all_flat: bool):
         if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
             errors.append(f"refusing: {folder.relative_to(vault)} exists and is not a plain folder")
             continue
-        inside = [n for n in os.listdir(folder) if n.casefold() == src.name.casefold()] if folder.is_dir() else []
+        try:
+            inside = _taken(folder, src.name) if folder.is_dir() else None
+        except OSError as e:
+            errors.append(f"refusing {shown}: can't read {folder.relative_to(vault)}/ ({e.strerror})")
+            continue
         if dest.exists() or inside:
-            errors.append(f"refusing to overwrite {(folder / (inside or [src.name])[0]).relative_to(vault)}")
+            errors.append(f"refusing to overwrite {(folder / (inside or src.name)).relative_to(vault)}")
             continue
         try:
             data = src.read_bytes()
@@ -308,6 +328,23 @@ def plan(vault: Path, args: list, all_flat: bool):
     return moves, edits, warns, errors
 
 
+def _repoint(vault: Path, done: list):
+    """The moves, edits and warnings again, for only the notes in done (the ones that
+    really moved): links to a note left where it was keep working, and every other note
+    is rescanned like at planning, a note left behind included.
+    -> (moves, edits, warnings)"""
+    real = {_key(src): _key(dest) for src, dest, *_ in done}
+    moves, warns = [], []
+    for src, dest, data, *_ in done:
+        new, changed, stale = _rewrite_outside_human(data.decode("utf-8"), src.parent, dest.parent, real, False)
+        moves.append((src, dest, data, new.encode("utf-8"), changed))
+        if stale:
+            warns.append(f"left the > [!human] lines of {dest.relative_to(vault)} alone; now stale there: "
+                         + ", ".join(stale))
+    edits, incoming_warns = _incoming(vault, [(src, dest) for src, dest, *_ in done], real) if done else ([], [])
+    return moves, edits, warns + incoming_warns
+
+
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
     vault = Path(__file__).resolve().parents[2]
@@ -327,6 +364,9 @@ def main(argv=None) -> int:
     if "--all" not in argv and not args:
         print(__doc__.strip().split("\n\n")[1], file=sys.stderr)
         return 2
+    if "--all" in argv and args:
+        print(f"--all takes no slug or path (got {args[0]}) — use one or the other", file=sys.stderr)
+        return 2
     moves, edits, warns, errors = plan(vault, args, "--all" in argv)
     for e in errors:
         print(f"ERROR {e}", file=sys.stderr)
@@ -342,33 +382,59 @@ def main(argv=None) -> int:
                   + "\nnothing moved — rerun", file=sys.stderr)
             return 1
     stale = 0
-    for src, dest, data, new_data, changed in moves:
-        kept = " (into existing folder)" if dest.parent.is_dir() else ""
+    existing = {dest.parent for _, dest, *_ in moves if dest.parent.is_dir()}
+    if write:  # 1. every rename first, so the links below can follow only the moves that happened
+        done = []
+        for src, dest, data, new_data, changed in moves:
+            made = not dest.parent.exists()
+            try:
+                dest.parent.mkdir(exist_ok=True)
+                there = _taken(dest.parent, dest.name)  # e.g. a sync tool delivered a copy since the plan
+                if there:
+                    raise FileExistsError(0, f"{(dest.parent / there).relative_to(vault)} appeared meanwhile")
+                os.rename(src, dest)  # same filesystem: atomic, keeps the file's identity
+            except OSError as e:
+                why = "vanished" if isinstance(e, FileNotFoundError) and not src.exists() else e.strerror
+                print(f"WARN {src.relative_to(vault)} not moved ({why}) — left where it was; "
+                      "links to it are left alone", file=sys.stderr)
+                stale += 1
+                if made:
+                    with contextlib.suppress(OSError):
+                        dest.parent.rmdir()
+                continue
+            done.append((src, dest, data, new_data, changed))
+        if len(done) < len(moves):  # links follow only the moves that happened, not the planned ones
+            print("WARN some notes didn't move — rescanning; the WARN lines below replace the ones above",
+                  file=sys.stderr)
+            moves, edits, warns = _repoint(vault, done)
+            for w in warns:
+                print(f"WARN {w}", file=sys.stderr)
+    for src, dest, data, new_data, changed in moves:  # 2. rewrite the moved notes' own links
+        kept = " (into existing folder)" if dest.parent in existing else ""
         print(f"{'MOVE' if write else 'would move'} {src.relative_to(vault)} -> "
               f"{dest.relative_to(vault)}{kept}" + "".join(f"\n    link {c}" for c in changed))
-        if write:
-            dest.parent.mkdir(exist_ok=True)
-            st = src.stat()
-            edited = src.read_bytes() != data  # an edit landed since the check above
-            os.rename(src, dest)  # same filesystem: atomic, keeps the file's identity
-            if edited and new_data != data:
-                print(f"WARN {dest.relative_to(vault)} was edited during the run — moved with your edit, "
-                      "its own links not rewritten; fix them by hand", file=sys.stderr)
-                stale += 1
-            elif new_data != data:
-                tmp = dest.with_name(f".{dest.name}.p2f-{secrets.token_hex(4)}.tmp")
-                try:
-                    tmp.write_bytes(new_data)
-                    os.chmod(tmp, st.st_mode & 0o7777)
-                    os.utime(tmp, ns=(st.st_atime_ns, st.st_mtime_ns))
-                    os.replace(tmp, dest)  # atomic: the note is whole, old links or new
-                except OSError as e:
-                    print(f"WARN {dest.relative_to(vault)} moved but its links couldn't be rewritten "
-                          f"({e.strerror}) — fix them by hand", file=sys.stderr)
-                    stale += 1
-                finally:
-                    if tmp.exists():
-                        tmp.unlink()
+        if not write or new_data == data:
+            continue
+        tmp = dest.with_name(f".{dest.name}.p2f-{secrets.token_hex(4)}.tmp")
+        try:
+            if dest.read_bytes() != data:  # compare-and-swap: an edit landed since the plan read it
+                raise _Changed()
+            st = dest.stat()
+            tmp.write_bytes(new_data)
+            os.chmod(tmp, st.st_mode & 0o7777)
+            os.utime(tmp, ns=(st.st_atime_ns, st.st_mtime_ns))
+            os.replace(tmp, dest)  # atomic: the note is whole, old links or new
+        except _Changed:
+            print(f"WARN {dest.relative_to(vault)} was edited during the run — moved with your edit, "
+                  "its own links not rewritten; fix them by hand", file=sys.stderr)
+            stale += 1
+        except OSError as e:
+            print(f"WARN {dest.relative_to(vault)} moved but its links couldn't be rewritten "
+                  f"({e.strerror}) — fix them by hand", file=sys.stderr)
+            stale += 1
+        finally:
+            if tmp.exists():
+                tmp.unlink()
     bad_edits = 0
     for f, data, new_data, changed in edits:
         links = "".join(f"\n    link {c}" for c in changed)
