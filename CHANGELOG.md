@@ -3,6 +3,29 @@
 Notable framework changes to the CNTXT1 starter kit. Newest first. (Your instance's
 own history lives in its `SYSTEM/log.md`.)
 
+## 2026-12-09 — last robustness gaps in the project-folder mover
+
+Three of the four low findings left open by the review of the robustness fixes below,
+plus one Python 3.13 fix.
+
+- **`project_to_folder.py`:**
+  - If `<slug>/` has become a symlink since planning, that note isn't moved (WARN, exit 3).
+    Like the destination check, this runs right before the move, not atomically with it.
+  - A `<slug>/<slug>.md` copy that appeared mid-run is left alone by the link rescan, with a
+    WARN naming any of its links that are now stale.
+  - Not fixed: a file landing at the destination in the instant between the last check and
+    the rename is still replaced. Closing that needs a no-replace rename the standard
+    library doesn't offer; a hard link + unlink would instead risk losing an edit saved to
+    the note in its own gap. The docstring now says so.
+- **`kb_projects.py`:** a project folder without read permission no longer crashes the
+  project scan on Python 3.13 and older (3.14 already skipped it), so
+  `project_to_folder.py` reaches its own "can't read" refusal there too. As on 3.14, such a
+  project is then left out of lint, the indexes and the stats without a warning: fix the
+  folder's permissions.
+- **`automation/daily-plan.sh`:** the task-source check is now a function,
+  `read_task_source`, with its own tests (`SYSTEM/bin/tests/test_daily_plan_task_source.py`).
+  They run it against the real `task_source.py`, a broken one, and none.
+
 ## 2026-12-09 — brand kit
 
 CNTXT1 now has a logo and a small brand kit in `brand/`: the honeycomb mark and its small

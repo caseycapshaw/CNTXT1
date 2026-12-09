@@ -74,17 +74,22 @@ fi
 #     in an outside app, so the Tasks-plugin query (which only reads notes) would
 #     show nothing; list the app's priority tasks instead, as plain bullets.
 ts="$VAULT/SYSTEM/bin/task_source.py"
-conf_note=""
-task_src=notes   # no task_source.py (a vault older than it): notes, no warning
-[ -f "$ts" ] && { task_src="$(python3 "$ts" --vault "$VAULT" source 2>/dev/null)" || {
-  rc=$?   # 2 = the conf failed to parse; anything else = the script itself didn't run
+# Sets task_src (notes|external) and conf_note (a warning line, or empty).
+# Tested by SYSTEM/bin/tests/test_daily_plan_task_source.py, which runs this function alone.
+read_task_source() {
+  conf_note=""
+  task_src=notes   # no task_source.py (a vault older than it): notes, no warning
+  [ -f "$ts" ] || return 0
+  task_src="$(python3 "$ts" --vault "$VAULT" source 2>/dev/null)" && return 0
+  local rc=$?   # 2 = the conf failed to parse; anything else = the script itself didn't run
   task_src=notes
   if [ "$rc" -eq 2 ] && [ -f "$VAULT/SYSTEM/task-source.conf" ]; then
     conf_note="> ⚠️ SYSTEM/task-source.conf has an error — run SYSTEM/bin/task_source.py status"
   else
     conf_note="> ⚠️ SYSTEM/bin/task_source.py failed to run (exit $rc) — showing tasks from notes; run it by hand to see why"
   fi
-}; }
+}
+read_task_source
 if [ "$task_src" = external ]; then
   prio="$(python3 "$ts" --vault "$VAULT" priority --limit 10 2>/dev/null)"
   [ -z "$prio" ] && prio="(no priority tasks in the task app)"

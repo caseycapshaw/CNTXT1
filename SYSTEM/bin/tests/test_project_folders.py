@@ -233,18 +233,18 @@ class MoverTests(unittest.TestCase):
     def test_linking_note_vanishing_mid_run_is_a_warning(self):
         v = self.vault({f"{P}/alpha.md": NOTE, "05 concepts/c.md": "[a](../03%20Projects/alpha.md)\n"})
         import project_to_folder as M
-        real = M.os.rename
+        real = M._move
 
-        def rename_then_delete(a, b):
-            real(a, b)
+        def rename_then_delete(a, b, vault):
+            real(a, b, vault)
             (v / "05 concepts" / "c.md").unlink()
-        M.os.rename = rename_then_delete
+        M._move = rename_then_delete
         try:
             err = io.StringIO()
             with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
                 rc = M.main(["--vault", str(v), "alpha", "--write"])
         finally:
-            M.os.rename = real
+            M._move = real
         self.assertEqual(rc, 3)  # links left stale: a script can notice
         self.assertIn("05 concepts/c.md vanished while running — not edited", err.getvalue())
 
@@ -329,20 +329,20 @@ class MoverTests(unittest.TestCase):
         # alpha moves first; while it does, an autosave lands in beta (after the batch-wide check)
         v = self.vault({f"{P}/alpha.md": NOTE, f"{P}/beta.md": NOTE + "[s](beta/s.md)\n", f"{P}/beta/s.md": "s"})
         import project_to_folder as M
-        real = M.os.rename
+        real = M._move
 
-        def rename_then_autosave(a, b):
-            real(a, b)
+        def rename_then_autosave(a, b, vault):
+            real(a, b, vault)
             if str(a).endswith("alpha.md"):
                 with open(v / P / "beta.md", "a") as fh:
                     fh.write("mine\n")
-        M.os.rename = rename_then_autosave
+        M._move = rename_then_autosave
         try:
             err = io.StringIO()
             with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
                 rc = M.main(["--vault", str(v), "alpha", "beta", "--write"])
         finally:
-            M.os.rename = real
+            M._move = real
         self.assertEqual(rc, 3)
         self.assertEqual((v / P / "beta" / "beta.md").read_text(), NOTE + "[s](beta/s.md)\nmine\n")
         self.assertIn("was edited during the run", err.getvalue())
@@ -443,16 +443,16 @@ class MoverTests(unittest.TestCase):
         self.assertIn("WARN skipped 05 concepts/locked/: can't read the folder", r.stderr)
 
     def _with_rename_hook(self, v, hook, *args):
-        """Run the mover in-process; hook(src) runs right after each rename."""
+        """Run the mover in-process; hook(src) runs right after each move."""
         import project_to_folder as M
         from unittest import mock
-        real = M.os.rename
+        real = M._move
 
-        def rename_then(a, b):
-            real(a, b)
+        def move_then(a, b, vault):
+            real(a, b, vault)
             hook(Path(a))
         err = io.StringIO()
-        with mock.patch.object(M.os, "rename", rename_then), contextlib.redirect_stderr(err), \
+        with mock.patch.object(M, "_move", move_then), contextlib.redirect_stderr(err), \
                 contextlib.redirect_stdout(io.StringIO()):
             rc = M.main(["--vault", str(v), *args, "--write"])
         return rc, err.getvalue()
@@ -478,11 +478,13 @@ class MoverTests(unittest.TestCase):
         def deliver_copy(src):
             if src.name == "alpha.md":
                 (v / P / "beta").mkdir()
-                (v / P / "beta" / "beta.md").write_text("synced copy")
+                (v / P / "beta" / "beta.md").write_text("synced copy [a](../alpha.md)")
         rc, err = self._with_rename_hook(v, deliver_copy, "alpha", "beta")
         self.assertEqual(rc, 3)
         self.assertIn(f"WARN {P}/beta.md not moved ({P}/beta/beta.md appeared meanwhile)", err)
-        self.assertEqual((v / P / "beta" / "beta.md").read_text(), "synced copy")
+        self.assertEqual((v / P / "beta" / "beta.md").read_text(), "synced copy [a](../alpha.md)")  # not ours
+        self.assertIn(f"WARN left {P}/beta/beta.md alone (it appeared during the run); now stale: "
+                      "../alpha.md -> ../alpha/alpha.md", err)
         self.assertEqual((v / P / "beta.md").read_text(), NOTE + "mine [a](alpha/alpha.md)\n")  # left behind,
         # its own link follows alpha
         self.assertEqual((v / P / "alpha" / "alpha.md").read_text(), NOTE + "[b](../beta.md)\n")
@@ -551,6 +553,62 @@ class MoverTests(unittest.TestCase):
         self.assertIn("left the > [!human] lines of 05 concepts/c.md alone; now stale there: "
                       "../03%20Projects/alpha.md -> ../03%20Projects/alpha/alpha.md", after)
         self.assertNotIn("beta", after.split("05 concepts/c.md")[1].splitlines()[0])  # beta didn't move
+
+    def _with_move_patch(self, v, patches, *args):
+        import project_to_folder as M
+        from unittest import mock
+        err = io.StringIO()
+        with contextlib.ExitStack() as stack:
+            for target, name, value in patches:
+                stack.enter_context(mock.patch.object(target, name, value))
+            stack.enter_context(contextlib.redirect_stderr(err))
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            rc = M.main(["--vault", str(v), *args, "--write"])
+        return rc, err.getvalue()
+
+    def test_dest_written_right_before_the_move_is_not_replaced(self):
+        # the copy lands after the plan, as the move starts: the last-moment check catches it
+        import project_to_folder as M
+        v = self.vault({f"{P}/beta.md": NOTE + "mine\n"})
+        real = M._move
+
+        def copy_lands_then_move(a, b, vault):
+            b.write_text("synced copy")
+            real(a, b, vault)
+        rc, err = self._with_move_patch(v, [(M, "_move", copy_lands_then_move)], "beta")
+        self.assertEqual(rc, 3)
+        self.assertIn(f"WARN {P}/beta.md not moved ({P}/beta/beta.md appeared meanwhile)", err)
+        self.assertEqual((v / P / "beta" / "beta.md").read_text(), "synced copy")
+        self.assertEqual((v / P / "beta.md").read_text(), NOTE + "mine\n")
+
+    def test_folder_turned_symlink_is_not_moved_into(self):
+        outside = Path(tempfile.mkdtemp(prefix="outside-"))
+        self.addCleanup(shutil.rmtree, outside, ignore_errors=True)
+        v = self.vault({f"{P}/alpha.md": NOTE, f"{P}/beta.md": NOTE})
+
+        def swap_in_symlink(src):
+            if src.name == "alpha.md":
+                (v / P / "beta").symlink_to(outside, target_is_directory=True)
+        rc, err = self._with_rename_hook(v, swap_in_symlink, "alpha", "beta")
+        self.assertEqual(rc, 3)
+        self.assertIn(f"WARN {P}/beta.md not moved ({P}/beta is now a symlink)", err)
+        self.assertTrue((v / P / "beta.md").is_file())
+        self.assertEqual(list(outside.iterdir()), [])
+
+    def test_copy_in_a_differently_cased_folder_is_left_alone(self):
+        v = self.vault({f"{P}/alpha.md": NOTE, f"{P}/beta.md": NOTE})
+        (v / P / "probe").mkdir()
+        if not (v / P / "PROBE").exists():
+            self.skipTest("case-sensitive filesystem: Beta/ and beta/ are two folders here")
+
+        def deliver_cased_copy(src):
+            if src.name == "alpha.md":
+                (v / P / "Beta").mkdir()
+                (v / P / "Beta" / "beta.md").write_text("synced copy [a](../alpha.md)")
+        rc, err = self._with_rename_hook(v, deliver_cased_copy, "alpha", "beta")
+        self.assertEqual(rc, 3)
+        self.assertEqual((v / P / "Beta" / "beta.md").read_text(), "synced copy [a](../alpha.md)")
+        self.assertIn("alone (it appeared during the run)", err)
 
     def test_all_with_a_slug_is_refused(self):
         v = self.vault({f"{P}/alpha.md": NOTE, f"{P}/beta.md": NOTE})

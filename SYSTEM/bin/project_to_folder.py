@@ -32,11 +32,13 @@ The moved note gets the same care: its `> [!human]` lines are left alone with a
 WARN, a note with `author_type: human` is refused (move it by hand), it is
 rewritten atomically, and if it changed after the plan read it nothing moves
 (an edit landing mid-run is kept: that note moves unrewritten, with a WARN, exit 3).
-A moved note that vanishes mid-run, or whose <slug>/<slug>.md appears meanwhile (a sync
-tool delivering a copy), is left where it was with a WARN (exit 3) — the destination is
-re-checked right before each move; the other notes still move, no link is re-pointed at
-a note that didn't, and the links of a note left behind follow the notes that did. A folder
-that can't be listed is skipped with a WARN (its links aren't checked, as with an
+A moved note that vanishes mid-run, whose <slug>/<slug>.md appears meanwhile (a sync
+tool delivering a copy), or whose <slug>/ has become a symlink, is left where it was with
+a WARN (exit 3). The copy and the symlink are checked right before each move, not
+atomically with it (a file landing in that instant is still replaced). The other notes
+still move, no link is re-pointed at a note that didn't, the links of a note left behind
+follow the notes that did, and a copy that appeared is left alone, with a WARN if its
+links are now stale. A folder that can't be listed is skipped with a WARN (its links aren't checked, as with an
 unreadable note; the exit code doesn't count them).
 Unknown options, and --all together with a slug, are refused (exit 2). Not rewritten: reference-style link
 definitions (`[1]: path.md`), links that match only by letter case, links whose
@@ -126,6 +128,18 @@ def _taken(folder: Path, name: str):
     return next((n for n in os.listdir(folder) if n.casefold() == name.casefold()), None)
 
 
+def _move(src: Path, dest: Path, vault: Path):
+    """Move src to dest unless something already sits there (any letter case), e.g. a
+    copy a sync tool delivered since the plan. A check, then a rename: a file landing
+    in the instant between them is still replaced. Closing that needs a no-replace
+    rename the standard library doesn't offer; a hard link + unlink would instead risk
+    losing an edit saved to src in its own gap."""
+    there = _taken(dest.parent, dest.name)
+    if there:
+        raise FileExistsError(0, f"{(dest.parent / there).relative_to(vault)} appeared meanwhile")
+    os.rename(src, dest)  # same filesystem: atomic, keeps the file's identity
+
+
 def _vault_notes(vault: Path, warns: list):
     """Every .md file of the vault a link could live in (no symlinks, no tool folders).
     A folder that can't be listed is skipped with a WARN in warns."""
@@ -187,8 +201,9 @@ def _rewrite_outside_human(text: str, old_dir: Path, new_dir: Path, plan_map: di
     return "".join(out), changed, stale
 
 
-def _incoming(vault: Path, pairs: list, plan_map: dict):
-    """Edits that re-point links in other notes at the moved notes.
+def _incoming(vault: Path, pairs: list, plan_map: dict, appeared=frozenset()):
+    """Edits that re-point links in other notes at the moved notes. Files in appeared
+    (keys of files that turned up where a note was to move) are left alone with a WARN.
     -> ([(path, original_bytes, new_bytes, changes)], [warnings])"""
     moving = {_key(p) for pair in pairs for p in pair}  # dest too: a rescan runs after the moves
     needles = {s for src, _ in pairs for s in (src.stem.encode(), quote(src.stem).encode())}
@@ -215,7 +230,7 @@ def _incoming(vault: Path, pairs: list, plan_map: dict):
         top = rel.parts[0]
         if (top == "Skills" or (top == "Agents" and len(rel.parts) == 2)) and not f.name.endswith(" TEMPLATE.md"):
             continue  # generated mirror: regen-all.sh rebuilds it from .claude/ (templates are hand-kept)
-        why = _protected_file(rel, text)
+        why = "it appeared during the run" if _key(f).casefold() in appeared else _protected_file(rel, text)
         if why:
             warns.append(f"left {rel} alone ({why}); now stale: " + ", ".join(changed + stale))
             continue
@@ -328,7 +343,7 @@ def plan(vault: Path, args: list, all_flat: bool):
     return moves, edits, warns, errors
 
 
-def _repoint(vault: Path, done: list):
+def _repoint(vault: Path, planned: list, done: list):
     """The moves, edits and warnings again, for only the notes in done (the ones that
     really moved): links to a note left where it was keep working, and every other note
     is rescanned like at planning, a note left behind included.
@@ -341,7 +356,16 @@ def _repoint(vault: Path, done: list):
         if stale:
             warns.append(f"left the > [!human] lines of {dest.relative_to(vault)} alone; now stale there: "
                          + ", ".join(stale))
-    edits, incoming_warns = _incoming(vault, [(src, dest) for src, dest, *_ in done], real) if done else ([], [])
+    appeared = set()  # what turned up where a skipped note was to move, in any letter case
+    # (folder too: Beta/beta.md is beta/beta.md on macOS) — casefolded keys; not ours to edit
+    for _, dest, *_ in planned:
+        if _key(dest) not in real.values() and dest.parent.is_dir() and not dest.parent.is_symlink():
+            with contextlib.suppress(OSError):
+                there = _taken(dest.parent, dest.name)
+                if there:
+                    appeared.add(_key(dest.parent / there).casefold())
+    edits, incoming_warns = (_incoming(vault, [(src, dest) for src, dest, *_ in done], real, appeared)
+                             if done else ([], []))
     return moves, edits, warns + incoming_warns
 
 
@@ -388,11 +412,10 @@ def main(argv=None) -> int:
         for src, dest, data, new_data, changed in moves:
             made = not dest.parent.exists()
             try:
+                if dest.parent.is_symlink():  # checked at planning, re-checked here (check-then-act, like _move)
+                    raise FileExistsError(0, f"{dest.parent.relative_to(vault)} is now a symlink")
                 dest.parent.mkdir(exist_ok=True)
-                there = _taken(dest.parent, dest.name)  # e.g. a sync tool delivered a copy since the plan
-                if there:
-                    raise FileExistsError(0, f"{(dest.parent / there).relative_to(vault)} appeared meanwhile")
-                os.rename(src, dest)  # same filesystem: atomic, keeps the file's identity
+                _move(src, dest, vault)
             except OSError as e:
                 why = "vanished" if isinstance(e, FileNotFoundError) and not src.exists() else e.strerror
                 print(f"WARN {src.relative_to(vault)} not moved ({why}) — left where it was; "
@@ -406,7 +429,7 @@ def main(argv=None) -> int:
         if len(done) < len(moves):  # links follow only the moves that happened, not the planned ones
             print("WARN some notes didn't move — rescanning; the WARN lines below replace the ones above",
                   file=sys.stderr)
-            moves, edits, warns = _repoint(vault, done)
+            moves, edits, warns = _repoint(vault, moves, done)
             for w in warns:
                 print(f"WARN {w}", file=sys.stderr)
     for src, dest, data, new_data, changed in moves:  # 2. rewrite the moved notes' own links
