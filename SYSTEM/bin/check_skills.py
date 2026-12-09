@@ -28,9 +28,13 @@ from typing import List
 ROOT = Path(__file__).resolve().parent.parent.parent / ".claude" / "skills"
 NAME_RE = re.compile(r"^[a-z0-9-]{1,64}$")
 TAG_RE = re.compile(r"<[a-zA-Z/][^>]*>")
-# A sentence that starts "Use …" (Use when / Use monthly / Use ad-hoc, after …) — not "use" anywhere in the text.
-WHEN_RE = re.compile(r"(^|[.;:!?]\s+)use\b|explicit invocation", re.I)
-MD_LINK_RE = re.compile(r"\]\((?!https?:)([^)#]+\.md)\)")
+# A sentence that starts "Use …" (Use when / Use monthly / Use ad-hoc, after …) or "Explicit invocation …"
+# — not "use" anywhere in the text. A line start counts (literal block scalars keep their newlines);
+# a period after e.g. / i.e. / etc. does not end a sentence.
+WHEN_RE = re.compile(r"(?:^|(?<!e\.g)(?<!i\.e)(?<!etc)[.;:!?]\s+)(?:use\b|explicit invocation\b)", re.I | re.M)
+MD_LINK_RE = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+WIKILINK_RE = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
+BLOCK_HEADER_RE = re.compile(r"^([>|])(?:[1-9][+-]?|[+-][1-9]?)?\s*(?:#.*)?$")
 TOC_RE = re.compile(r"^#+\s*(contents|table of contents)\b", re.I | re.M)
 DATED_RE = re.compile(r"\b20\d\d-\d\d-\d\d\b|\bcurrently\b", re.I)
 TIMELESS_SECTION_RE = re.compile(r"^## (Steps|Gotchas)", re.M)
@@ -54,8 +58,9 @@ def _field(fm: str, key: str) -> str:
             cont.append(nxt.strip())
         while cont and not cont[-1]:
             cont.pop()
-        if re.match(r"^[>|][+-]?\d*$", first):
-            sep = "\n" if first.startswith("|") else " "
+        hb = BLOCK_HEADER_RE.match(first)
+        if hb:
+            sep = "\n" if hb.group(1) == "|" else " "
             return sep.join(cont).strip()
         if first[:1] in "\"'" and first[-1:] == first[:1] and len(first) > 1 and not cont:
             return first[1:-1]
@@ -63,19 +68,78 @@ def _field(fm: str, key: str) -> str:
     return ""
 
 
+def _child_lines(fm: str, key: str) -> List[str]:
+    """The direct child lines of a top-level mapping key (e.g. `metadata:`)."""
+    lines = fm.splitlines()
+    for i, line in enumerate(lines):
+        if not re.match(r"^%s:\s*(#.*)?$" % re.escape(key), line):
+            continue
+        block = []
+        for nxt in lines[i + 1:]:
+            if nxt.strip() and not nxt[:1].isspace():
+                break
+            if nxt.strip():
+                block.append(nxt)
+        if not block:
+            return []
+        indent = len(block[0]) - len(block[0].lstrip())
+        return [b[indent:] for b in block if len(b) - len(b.lstrip()) == indent]
+    return []
+
+
+def _read(path: Path, problems: List[str], label: str) -> str:
+    """Read UTF-8; a file that isn't valid UTF-8 is a FAIL (named), never a crash."""
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        problems.append(f"{label}: not valid UTF-8 — re-save it as UTF-8")
+        return path.read_text(encoding="utf-8", errors="replace")
+
+
+def _link_targets(text: str) -> List[str]:
+    """Local link targets in markdown links and [[wikilinks]], anchors and URL-encoding removed."""
+    from urllib.parse import unquote
+    out = []
+    for t in MD_LINK_RE.findall(text):
+        if re.match(r"^[a-z][a-z0-9+.-]*:", t, re.I):  # http:, mailto:, obsidian: …
+            continue
+        t = unquote(t.split("#", 1)[0])
+        if t:
+            out.append(t)
+    out += [w.strip() for w in WIKILINK_RE.findall(text) if w.strip()]
+    return out
+
+
+def _resolve(folder: Path, base: Path, target: str):
+    """The skill-folder .md file a link target points at, or None (outside the folder / not a file there)."""
+    cands = [target] if target.endswith(".md") else [target + ".md", target]
+    root = folder.resolve()
+    for c in cands:
+        for start in (base, folder):
+            p = (start / c).resolve()
+            if p.is_file() and p.suffix == ".md" and (p == root or root in p.parents):
+                return p
+    if not target.endswith(".md") or "/" not in target:  # wikilink-style bare name: match by stem
+        stem = Path(target).name[:-3] if target.endswith(".md") else Path(target).name
+        for p in folder.rglob("*.md"):
+            if p.stem == stem:
+                return p.resolve()
+    return None
+
+
 def check_skill(folder: Path) -> List[str]:
     slug = folder.name
     p = folder / "SKILL.md"
     if not p.is_file():
         return [f"{slug}: no SKILL.md"]
-    text = p.read_text(encoding="utf-8")
+    out: List[str] = []
+    text = _read(p, out, f"{slug}: SKILL.md")
     m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
     if not m:
-        return [f"{slug}: no YAML frontmatter"]
+        return out + [f"{slug}: no YAML frontmatter"]
     fm, body = m.groups()
     if re.search(r"^\s+alias_of:", fm, re.M):
-        return []
-    out = []
+        return out
     name = _field(fm, "name")
     if not name:
         out.append(f"{slug}: missing name")
@@ -96,19 +160,22 @@ def check_skill(folder: Path) -> List[str]:
             out.append(f"{slug}: description contains an XML-style tag (use {{placeholder}})")
         if not WHEN_RE.search(desc):
             out.append(f"{slug}: description doesn't say when to use it (add a sentence starting 'Use when …')")
-    if not re.search(r"^\s+version:\s*\S", fm, re.M):
-        out.append(f"{slug}: metadata.version missing")
+    if not any(re.match(r"^version:\s*[^\s#]", c) for c in _child_lines(fm, "metadata")):
+        out.append(f"{slug}: metadata.version missing (add `version: \"1.0\"` under `metadata:`)")
     if len(body.splitlines()) >= BODY_MAX:
         out.append(f"{slug}: SKILL.md body {len(body.splitlines())} lines ≥ {BODY_MAX} — split into reference files")
+    skill_md = p.resolve()
+    linked = {_resolve(folder, folder, t) for t in _link_targets(body)}
     for ref in sorted(folder.rglob("*.md")):
         if ref.name == "SKILL.md":
             continue
         rel = ref.relative_to(folder).as_posix()
-        rtext = ref.read_text(encoding="utf-8")
-        if rel not in body and ref.name not in body:
-            out.append(f"{slug}: {rel} not linked from SKILL.md (references must be one level deep)")
-        if any(Path(t).name != "SKILL.md" for t in MD_LINK_RE.findall(rtext)):  # back-links to SKILL.md are fine
-            out.append(f"{slug}: {rel} links another .md file — keep references one level deep from SKILL.md")
+        rtext = _read(ref, out, f"{slug}: {rel}")
+        if ref.resolve() not in linked:
+            out.append(f"{slug}: {rel} not linked from SKILL.md (add a markdown link or [[wikilink]]; references must be one level deep)")
+        further = {_resolve(folder, ref.parent, t) for t in _link_targets(rtext)} - {None, skill_md, ref.resolve()}
+        if further:  # back-links to SKILL.md and links out of the skill folder are fine
+            out.append(f"{slug}: {rel} links another .md file in the skill — keep references one level deep from SKILL.md")
         n = len(rtext.splitlines())
         if n > REF_TOC_OVER and not TOC_RE.search(rtext[:4000]):
             out.append(f"{slug}: {rel} is {n} lines — start it with a '## Contents' list")
@@ -126,7 +193,7 @@ def _scrub(text: str) -> str:
 def warn_skill(folder: Path) -> List[str]:
     """Timeless-body WARN: dated detail in Steps/Gotchas belongs in ## History."""
     p = folder / "SKILL.md"
-    m = re.match(r"^---\n(.*?)\n---\n(.*)$", p.read_text(encoding="utf-8"), re.S) if p.is_file() else None
+    m = re.match(r"^---\n(.*?)\n---\n(.*)$", p.read_text(encoding="utf-8", errors="replace"), re.S) if p.is_file() else None
     if not m or re.search(r"^\s+alias_of:", m.group(1), re.M):
         return []
     parts = re.split(r"^(## .*)$", m.group(2), flags=re.M)

@@ -3,6 +3,22 @@
 Notable framework changes to the CNTXT1 starter kit. Newest first. (Your instance's
 own history lives in its `SYSTEM/log.md`.)
 
+## 2026-12-08 — skill-authoring gate fixes
+
+- **Check 21** shows the checker's full output if it crashes, and shows dated-detail
+  WARNs when the check fails too.
+- **`check_skills.py`:** a non-UTF-8 file is a FAIL naming it, not a crash. The "Use …"
+  sentence may start a line (literal block scalars), a period after e.g. / i.e. / etc.
+  doesn't start a sentence, and "Explicit invocation" must start one. `version:` counts
+  only directly under `metadata:`. Block-scalar headers with an indent digit or a comment
+  (`>2-`, `> # …`) are read. A reference file counts as linked only through a markdown
+  link or `[[wikilink]]` from SKILL.md (anchors ignored), not a bare filename; a
+  reference that links another file in the skill, by either form, fails. Links out of
+  the skill folder are fine.
+- **Description voice:** third person, verb-first or noun phrase all pass, never "I" or
+  "you" (`05 concepts/skill-authoring-best-practices.md` § Voice). Shipped skills keep
+  their *When to run this* sections; the template asks new skills to skip it.
+
 ## 2026-12-08 — skill-authoring gate
 
 Every new or edited skill now goes through one route, so a skill that passes lint but
@@ -30,7 +46,8 @@ caught before it ships.
   check 21 is a hard FAIL, so lint stays red until your own skills comply. After pulling,
   run `python3 SYSTEM/bin/check_skills.py` and fix everything it names — each FAIL line
   says what to change. The commonest is a missing version: add `version: "1.0"` under
-  `metadata:`.
+  `metadata:`. Next most likely: a description with no sentence starting "Use …" — add
+  one ("Use when …", "Use monthly, …"). Dated-detail WARNs never fail lint.
 
 ## 2026-12-08 — lookup rule
 

@@ -38,7 +38,7 @@ concept, project, person, or skill).
 | `kb-mcp-server.py` | MCP server pointing Claude Desktop at the vault. |
 | `kb-lookup.sh` / `kb_lookup.py` | Ranked "where is X?" note search — run it before saying anything is missing from the KB (SCHEMA § Lookup rule). Scores title/aliases/description above body, compiled notes above raw captures and day notes, skips logs and generated files, prints the matching fact lines and the scope searched. Stdlib only; also the `kb_lookup` MCP tool. Tests: `tests/test_kb_lookup.py`. |
 | `lookup_benchmark.py` | Run `SYSTEM/lookup-benchmark.tsv` against `kb_lookup`: each query's expected note must rank in the top 3 (lint check 20; a line whose note is gone from the vault only warns). |
-| `check_skills.py` | Mechanical skill-authoring rules on every `.claude/skills/*/SKILL.md` (name/description limits + "Use when …", `metadata.version`, body < 500 lines, reference files one level deep); WARNs on dated detail in Steps/Gotchas (lint check 21). The judgment half is the Author a Skill route. Stdlib only. Tests: `tests/test_check_skills.py`. |
+| `check_skills.py` | Mechanical skill-authoring rules on every `.claude/skills/*/SKILL.md` (name/description limits + a sentence starting "Use …" that says when, `metadata.version` under `metadata:`, body < 500 lines, reference files one level deep); WARNs on dated detail in Steps/Gotchas (lint check 21). The judgment half is the Author a Skill route. Stdlib only. Tests: `tests/test_check_skills.py`. |
 | `excalidraw.py` | Excalidraw diagram helper (see the Create an Excalidraw skill). |
 | `backfill-action-dates.sh` | One-time backfill of `#action` created (`➕`) dates from git history; dry-run by default, aborts on squashed history. |
 

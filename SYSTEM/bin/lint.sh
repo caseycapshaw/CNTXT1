@@ -15,7 +15,8 @@
 # has no ISO dates or status words, (19) no file-sync conflict copies,
 # (20) lookup benchmark (kb_lookup still finds the known recall cases; a row
 # whose note is gone is a WARN), (21) skills follow the authoring rules
-# (check_skills.py; dated detail in Steps/Gotchas is a WARN).
+# (check_skills.py: a sentence starting "Use …" in each description, and the
+# rest of SCHEMA § Skills; dated detail in Steps/Gotchas is a WARN).
 # Exit 0 = pass, 1 = problems.
 #
 # Generated-view checks (13, 14, 15/15a/15b/15c) and word caps (11) are
@@ -428,20 +429,27 @@ fi
 
 # ---- 21. Skills follow the authoring rules (hard FAIL) ---------------------
 # Every canonical .claude/skills/<slug>/SKILL.md meets the mechanical rules of
-# [[skill-authoring-best-practices]] — name/description limits + a "Use when"
-# clause, metadata.version, body < 500 lines, reference files linked one level
-# deep from SKILL.md with a Contents list when > 100 lines. Judgment rules
-# (degrees of freedom, loops, conciseness) stay a review pass. Dated detail in
-# Steps/Gotchas is a WARN (never FAIL) pointing at [[Author a Skill]].
-if skillout=$(python3 SYSTEM/bin/check_skills.py 2>&1); then
+# [[skill-authoring-best-practices]] — name/description limits + a sentence
+# starting "Use …" that says when, metadata.version, body < 500 lines,
+# reference files linked one level deep from SKILL.md with a Contents list
+# when > 100 lines. Judgment rules (degrees of freedom, loops, conciseness)
+# stay a review pass. Dated detail in Steps/Gotchas is a WARN (never FAIL)
+# pointing at [[Author a Skill]].
+skillrc=0; skillout=$(python3 SYSTEM/bin/check_skills.py 2>&1) || skillrc=$?
+if [ "$skillrc" -eq 0 ]; then
   ok "skills follow the authoring rules (check_skills.py)"
-  if printf '%s\n' "$skillout" | grep -q '^WARN'; then
-    printf 'WARN  skill body has dated detail — move it to ## History ([[Author a Skill]]):\n'
-    printf '%s\n' "$skillout" | grep '^WARN' | while IFS= read -r w; do note "${w#WARN }"; done
-  fi
 else
   bad "skill authoring rules violated (see [[skill-authoring-best-practices]]):"
-  printf '%s\n' "$skillout" | grep '^FAIL' | while IFS= read -r w; do note "$w"; done
+  # No FAIL line means the script itself crashed — show everything it said.
+  if printf '%s\n' "$skillout" | grep -q '^FAIL'; then
+    printf '%s\n' "$skillout" | grep '^FAIL' | while IFS= read -r w; do note "$w"; done
+  else
+    printf '%s\n' "$skillout" | while IFS= read -r w; do note "$w"; done
+  fi
+fi
+if printf '%s\n' "$skillout" | grep -q '^WARN'; then
+  printf 'WARN  skill body has dated detail — move it to ## History ([[Author a Skill]]):\n'
+  printf '%s\n' "$skillout" | grep '^WARN' | while IFS= read -r w; do note "${w#WARN }"; done
 fi
 
 echo

@@ -10,7 +10,7 @@ metadata:
   tools: ["Skills/Skill TEMPLATE.md", "SYSTEM/bin/check_skills.py", "build_claude_mirrors.py", "build_skills_indexes.py", "build-link-map.sh", "a fresh subagent (dry run)"]
   owner: "{{NAME}}"
   status: active
-  version: "1.0"
+  version: "1.1"
   updated: 2026-12-08
   tags: [do, kb-meta]
   aliases: ["Author a Skill", "Write a skill", "Create a skill", "Edit a skill", "author-a-skill"]
@@ -43,7 +43,7 @@ The rules themselves live in [[skill-authoring-best-practices]] and SCHEMA § Sk
 2. **Draft from `Skills/Skill TEMPLATE.md`** into `.claude/skills/<slug>/SKILL.md` — top-level `name:` + `description:`, the org keys under `metadata:`. Never write the `Skills/` mirror. Reference bulk (long recipes, examples, setup guides) goes in a sibling file linked directly from SKILL.md.
 3. **Run `python3 SYSTEM/bin/check_skills.py`.** If it fails, fix and re-run until exit 0.
 4. **Judgment review.** Open any note the draft points to, then read the draft against each line; fix and re-read until every line holds. (Review-only run, e.g. a compliance audit: report PASS/FAIL per line with the failing lines quoted, and edit nothing.)
-   - [ ] **Description** says what it does + "Use when …" with the words {{NAME}} would actually say. Third person or a verb-first phrase both pass; never "I"/"you".
+   - [ ] **Description** says what it does + "Use when …" with the words {{NAME}} would actually say. Third person, a verb-first or a noun phrase all pass; never "I"/"you" ([[skill-authoring-best-practices]] § Voice).
    - [ ] **Timeless body.** Steps and Gotchas state standing rules. Dated incidents, measured one-off numbers, "once X happened" stories, status claims about the present, and version notes live in `## History`. Test for a number: if every run applies it (a default, a limit, a preset), it stays; if it records what happened once, it moves. Add `## History` the first time anything moves there. Check 21 WARNs on dated detail in Steps/Gotchas.
    - [ ] **Freedom matches risk.** Judgment steps state the goal; fragile or irreversible steps (send, pay, delete, publish, push, restart) give the exact command plus "show {{NAME}} X and wait for a yes".
    - [ ] **Loops.** Any output {{NAME}} or a system consumes without re-checking (a file, an email, a calendar write) has validate → fix → re-check ("if it fails, return to step N").

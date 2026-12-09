@@ -127,5 +127,60 @@ class CheckSkillsTests(unittest.TestCase):
             self.assertEqual(self.problems({"SKILL.md": ok}), [], clause)
 
 
+    # ---- second-review fixes ----
+    DESC = "description: Do a thing to a file and record it. Use when the owner asks to do the thing."
+
+    def with_desc(self, new):
+        return GOOD.replace(self.DESC, new)
+
+    def test_non_utf8_reference_is_a_fail_not_a_crash(self):
+        root = make({"do-a-thing": {"SKILL.md": GOOD}}, self)
+        (root / "do-a-thing" / "reference.md").write_bytes(b"caf\xe9\n")
+        p = C.check_skill(root / "do-a-thing")
+        self.assertTrue(any("reference.md" in x and "UTF-8" in x for x in p))
+        self.assertEqual(C.warn_skill(root / "do-a-thing"), [])
+
+    def test_literal_block_line_start_counts_as_sentence_start(self):
+        skill = self.with_desc("description: |\n  Do a thing to a file\n  Use when the owner asks.")
+        self.assertEqual(self.problems({"SKILL.md": skill}), [])
+
+    def test_abbreviation_period_is_not_a_sentence_start(self):
+        for clause in (" Pick a tool, e.g. use rg.", " Pick a tool, i.e. use rg.", " Files, notes, etc. use it."):
+            p = self.problems({"SKILL.md": GOOD.replace(" Use when the owner asks to do the thing.", clause)})
+            self.assertTrue(any("when" in x for x in p), clause)
+
+    def test_explicit_invocation_only_at_sentence_start(self):
+        p = self.problems({"SKILL.md": GOOD.replace(" Use when the owner asks to do the thing.", " Needs explicit invocation.")})
+        self.assertTrue(any("when" in x for x in p))
+
+    def test_version_must_sit_under_metadata(self):
+        top = GOOD.replace('  version: "1.0"\n', "").replace("metadata:", 'version: "1.0"\nmetadata:')
+        self.assertTrue(any("version" in x for x in self.problems({"SKILL.md": top})))
+        nested = GOOD.replace('  version: "1.0"\n', '  extra:\n    version: "1.0"\n')
+        self.assertTrue(any("version" in x for x in self.problems({"SKILL.md": nested})))
+
+    def test_block_header_with_indent_digit_or_comment(self):
+        for header in (">2-", "> # folded", "|2", ">-2"):
+            skill = self.with_desc("description: " + header + "\n  Do a thing.\n  Use when asked.")
+            self.assertEqual(self.problems({"SKILL.md": skill}), [], header)
+
+    def test_anchor_and_wikilink_references(self):
+        anchored = GOOD.replace("[reference.md](reference.md)", "[the list](reference.md#list)")
+        self.assertEqual(self.problems({"SKILL.md": anchored, "reference.md": "x\n"}), [])
+        wiki = GOOD.replace("[reference.md](reference.md)", "[[reference]]")
+        self.assertEqual(self.problems({"SKILL.md": wiki, "reference.md": "x\n"}), [])
+        p = self.problems({"SKILL.md": GOOD, "reference.md": "See [more](more.md#part)\n", "more.md": "x\n"})
+        self.assertTrue(any("one level" in x for x in p))
+        p = self.problems({"SKILL.md": GOOD, "reference.md": "See [[more]]\n", "more.md": "x\n"})
+        self.assertTrue(any("one level" in x for x in p))
+
+    def test_bare_filename_mention_is_not_a_link(self):
+        bare = GOOD.replace("See [reference.md](reference.md) for the long list.", "See reference.md for the long list.")
+        p = self.problems({"SKILL.md": bare, "reference.md": "x\n"})
+        self.assertTrue(any("reference.md" in x and "linked" in x for x in p))
+
+    def test_links_out_of_the_skill_folder_are_fine(self):
+        self.assertEqual(self.problems({"SKILL.md": GOOD, "reference.md": "See [[skills]] and [x](../../../index.md)\n"}), [])
+
 if __name__ == "__main__":
     unittest.main()
