@@ -5,7 +5,7 @@ trigger: a framework improvement lands in the public CNTXT1 kit
 frequency: ad-hoc
 tools: ["git"]
 owner: "{{NAME}}"
-version: "1.2"
+version: "1.3"
 status: active
 tags: [do, kb-meta]
 aliases: ["Pull framework updates from CNTXT1", "Pull framework updates", "Pull from upstream CNTXT1", "pull-framework-updates-from-cntxt1"]
@@ -61,8 +61,8 @@ git remote set-url --push upstream DISABLED
    git log --oneline main..upstream/main
    ```
    (Histories are independent, so `main..upstream/main` lists all upstream
-   commits — compare against the last SHA recorded in `SYSTEM/log.md` by the
-   previous pull, and pick only the new ones.)
+   commits — compare against the last SHA recorded in `SYSTEM/log.md` (or a
+   `SYSTEM/log.d/` sidecar not yet folded in) by the previous pull, and pick only the new ones.)
 2. **Cherry-pick the wanted commits**, oldest first:
    ```
    git cherry-pick <sha>
@@ -84,7 +84,7 @@ git remote set-url --push upstream DISABLED
    `~/.claude/cache/cntxt1-upstream-adopted`, and delete the auto-generated
    `Upstream kit updates (pending).md` from the vault root if present (the
    6pm daily-summary job also clears it once the baseline is current).
-6. **Log it:** one line in `SYSTEM/log.md` — what was pulled and the upstream
+6. **Log it:** one line with `SYSTEM/bin/log-line` — what was pulled and the upstream
    SHA now adopted (the next run diffs from there).
 
 ## Gotchas / rules
@@ -104,7 +104,7 @@ git remote set-url --push upstream DISABLED
 - [ ] Personal content in populated files untouched
 - [ ] Link map regenerated if needed; `lint.sh` green
 - [ ] Adopted-baseline cache updated; pending-updates inbox note gone
-- [ ] `SYSTEM/log.md` records the pull + the upstream SHA adopted
+- [ ] The pull + the upstream SHA adopted logged with `SYSTEM/bin/log-line`
 
 ## Related
 

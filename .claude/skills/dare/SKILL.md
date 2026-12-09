@@ -10,11 +10,11 @@ metadata:
   tools: "Read, Grep, Edit, Write"
   owner: "{{NAME}}"
   status: active
-  version: "1.1"
+  version: "1.2"
   tags: [do, thinking]
   aliases: [Run a DARE Pass, dare, DARE pass, First principles pass, run-a-dare-pass]
   summary: The four-prompt DARE chain as a KB runbook — decompose, audit fact/convention/unknown, recombine 3 structures, design kill-line experiments; audit lands in the owning note.
-  updated: 2026-12-08
+  updated: 2026-12-09
 ---
 
 
@@ -59,7 +59,7 @@ on mechanical ops (captures, lint, triage) — there it's noise.
    experiments as tasks in your task source, homed on that note (notes, the
    default: `#action` lines; external: the task app or `task_outbox.py add`); non-project owner → the audit goes in the
    note or a raw capture. Rulings follow the `SYSTEM/decisions.md` trigger rules
-   ({{NAME}}'s explicit word only). One line in `SYSTEM/log.md`.
+   ({{NAME}}'s explicit word only). One line with `SYSTEM/bin/log-line`.
 
 ## Gotchas / rules
 

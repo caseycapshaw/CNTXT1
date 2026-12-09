@@ -32,7 +32,7 @@ TAG_RE = re.compile(r"<[a-zA-Z/][^>]*>")
 # — not "use" anywhere in the text. A line start counts (literal block scalars keep their newlines);
 # a period after e.g. / i.e. / etc. does not end a sentence.
 WHEN_RE = re.compile(r"(?:^|(?<!e\.g)(?<!i\.e)(?<!etc)[.;:!?]\s+)(?:use\b|explicit invocation\b)", re.I | re.M)
-MD_LINK_RE = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+MD_LINK_RE = re.compile(r"\]\(\s*(?:<([^>\n]+)>|([^)\s]+))(?:\s+\"[^\"]*\")?\s*\)")  # <angle form> allows spaces
 WIKILINK_RE = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
 BLOCK_HEADER_RE = re.compile(r"^([>|])(?:[1-9][+-]?|[+-][1-9]?)?\s*(?:#.*)?$")
 TOC_RE = re.compile(r"^#+\s*(contents|table of contents)\b", re.I | re.M)
@@ -100,7 +100,8 @@ def _link_targets(text: str) -> List[str]:
     """Local link targets in markdown links and [[wikilinks]], anchors and URL-encoding removed."""
     from urllib.parse import unquote
     out = []
-    for t in MD_LINK_RE.findall(text):
+    for angle, bare in MD_LINK_RE.findall(text):
+        t = angle or bare
         if re.match(r"^[a-z][a-z0-9+.-]*:", t, re.I):  # http:, mailto:, obsidian: …
             continue
         t = unquote(t.split("#", 1)[0])

@@ -6,15 +6,15 @@ frequency: ad-hoc
 tools: "Read, Write, Grep, Bash (link-map regen)"
 owner: "{{NAME}}"
 status: active
-version: "1.3"
+version: "1.4"
 tags: [do, kb-meta]
 aliases: [File a New Note, new-note decision tree, file-a-new-note]
 summary: The new-note decision tree — capture to raw first, then one type question per branch (person/org → work via endpoint test → knowledge → procedure → orientation) picks the template; fall-throughs are recorded, never forced.
-updated: 2026-12-08
+updated: 2026-12-09
 author_type: script
 ---
 
-> _Generated from `.claude/skills/file-a-new-note/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
+> _Generated from `.claude/skills/file-a-new-note/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-09_
 
 # Skill — File a New Note
 
@@ -62,14 +62,14 @@ attachments (→ `attachments/<owning-note-slug>/`), and agent working folders.
    f. **Orientation (goal / vision / purpose)?** → `01 Horizons/` — rare;
       needs {{NAME}}'s word before creating.
 3. **No branch fits? Don't force one.** Leave the capture in `raw/`, add a
-   task (notes: an `#action`) naming the gap on the note that owns your KB systems (or in
-   `SYSTEM/log.md`), and tell {{NAME}}. A forced-fit note is worse than a
+   task (notes: an `#action`) naming the gap on the note that owns your KB systems (or log it with
+   `SYSTEM/bin/log-line`), and tell {{NAME}}. A forced-fit note is worse than a
    recorded fall-through.
 4. **Finish the wiring.** Fill the template's frontmatter honestly (no
    fabricated relations — evidence-only), add the note to `index.md` if its
    folder is indexed there, regenerate the link map on any new People/skill
    name (`SYSTEM/bin/build-link-map.sh`), run `SYSTEM/bin/regen-all.sh`, and
-   append the `SYSTEM/log.md` line.
+   log it with `SYSTEM/bin/log-line "<text>"`.
 
 ## Gotchas / rules
 

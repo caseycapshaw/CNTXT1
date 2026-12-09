@@ -1,10 +1,14 @@
 """Project-as-folder layout: kb_projects.py (which .md is a project note),
 kb-folders.sh kb_is_project_note (its shell twin), and project_to_folder.py
 (the safe one-project mover). Run: python3 -m unittest discover -s SYSTEM/bin/tests"""
+import contextlib
+import io
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -21,6 +25,8 @@ CASES = {
     f"{P}/shed.md": True,                     # legacy flat: still a note (lint 6a reports it)
     f"{P}/archive/old/old.md": True,
     f"{P}/archive/old.md": True,
+    f"{P}/archive.md": True,                  # a (badly named) flat note, not the archive folder:
+    f"{P}/trails.md": True,                   #   lint 6a reports it, the mover refuses it (reserved)
     f"{P}/shed/notes.md": False,              # supporting file
     f"{P}/shed/drafts/drafts.md": False,      # too deep
     f"{P}/index.md": False,
@@ -67,13 +73,13 @@ class RuleTests(unittest.TestCase):
         got = sorted(p.relative_to(v).as_posix() for p in K.all_project_notes(v / P))
         self.assertEqual(got, sorted(r for r, ok in CASES.items() if ok))
         flat = sorted(p.relative_to(v).as_posix() for p in K.flat_project_notes(v / P))
-        self.assertEqual(flat, [f"{P}/archive/old.md", f"{P}/shed.md"])
+        self.assertEqual(flat, [f"{P}/archive.md", f"{P}/archive/old.md", f"{P}/shed.md", f"{P}/trails.md"])
 
 
 class MoverTests(unittest.TestCase):
     def run_mover(self, v, *args):
         return subprocess.run([sys.executable, str(BIN / "project_to_folder.py"), "--vault", str(v), *args],
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, timeout=120)
 
     def vault(self, files):
         v = make_vault(files)
@@ -134,11 +140,12 @@ class MoverTests(unittest.TestCase):
         dry = self.run_mover(v, "--all")
         r = self.run_mover(v, "--all", "--write")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(dry.stdout.replace("would move", "MOVE").splitlines()[:-1], r.stdout.splitlines()[:-1])
+        self.assertEqual(dry.stdout.replace("would move", "MOVE").replace("would edit", "EDIT").splitlines()[:-1],
+                         r.stdout.splitlines()[:-1])
         self.assertIn("[b](../beta/beta.md) [g](../gamma/gamma.md) [o](../archive/old/old.md)",
                       (v / P / "alpha" / "alpha.md").read_text())
         self.assertIn("[a](../alpha/alpha.md#now)", (v / P / "beta" / "beta.md").read_text())
-        self.assertIn("[a](../alpha.md)", (v / P / "gamma" / "gamma.md").read_text())  # not in the batch: untouched
+        self.assertIn("[a](../alpha/alpha.md)", (v / P / "gamma" / "gamma.md").read_text())  # links in are re-pointed
 
     def test_crlf_is_kept(self):
         v = self.vault({})
@@ -169,6 +176,290 @@ class MoverTests(unittest.TestCase):
         self.assertIn(f"refusing {P}/linked.md: symlink — move it by hand", r.stderr)
         self.assertTrue((v / P / "linked.md").is_symlink())
         self.assertTrue((v / P / "alpha.md").is_file())
+
+    # --- known gaps closed (2026-12-09) ---
+
+    def test_incoming_links_across_vault_and_separate_runs(self):
+        v = self.vault({f"{P}/alpha.md": NOTE + "[b](beta.md)\n",
+                        f"{P}/beta.md": NOTE + "[a](alpha.md)\n",
+                        "05 concepts/c.md": "[a](../03%20Projects/alpha.md#x) [b](<../03 Projects/alpha.md> \"T\") "
+                                            "[o](./other.md) [[alpha]]\n",
+                        "05 concepts/other.md": "o",
+                        ".claude/skills/s/SKILL.md": "[a](../../../03%20Projects/alpha.md)\n",
+                        "raw/2026-01-01-x.md": "[a](../03%20Projects/alpha.md)\n",
+                        "Skills/DO/S.md": "[a](../../03%20Projects/alpha.md)\n",
+                        ".obsidian/x.md": "[a](../03%20Projects/alpha.md)\n"})
+        (v / "05 concepts" / "crlf.md").write_bytes(b"\xef\xbb\xbf[a](../03%20Projects/alpha.md)\r\nend\r\n")
+        r = self.run_mover(v, "alpha", "--write")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((v / "05 concepts" / "c.md").read_text(),
+                         "[a](../03%20Projects/alpha/alpha.md#x) [b](<../03 Projects/alpha/alpha.md> \"T\") "
+                         "[o](./other.md) [[alpha]]\n")
+        self.assertEqual((v / "05 concepts" / "crlf.md").read_bytes(),
+                         b"\xef\xbb\xbf[a](../03%20Projects/alpha/alpha.md)\r\nend\r\n")
+        self.assertEqual((v / ".claude/skills/s/SKILL.md").read_text(), "[a](../../../03%20Projects/alpha/alpha.md)\n")
+        self.assertIn("[a](alpha/alpha.md)", (v / P / "beta.md").read_text())
+        for untouched in ("raw/2026-01-01-x.md", "Skills/DO/S.md", ".obsidian/x.md"):
+            self.assertIn("03%20Projects/alpha.md)", (v / untouched).read_text(), untouched)
+        self.assertIn("WARN left raw/2026-01-01-x.md alone (append-only)", r.stderr)
+        # a later run picks up where the first left off, in both directions
+        r = self.run_mover(v, "beta", "--write")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("[a](../alpha/alpha.md)", (v / P / "beta" / "beta.md").read_text())
+        self.assertIn("[b](../beta/beta.md)", (v / P / "alpha" / "alpha.md").read_text())
+
+    def test_human_and_append_only_text_is_never_rewritten(self):
+        link = "[a](../03%20Projects/alpha.md)"
+        v = self.vault({f"{P}/alpha.md": NOTE,
+                        "SYSTEM/log.md": "- 2026-01-01 — opened [a](../03%20Projects/alpha.md)\n",
+                        "SYSTEM/decisions.md": "- ruled " + "[a](../03%20Projects/alpha.md)\n",
+                        "SYSTEM/Journal.md": link + "\n",
+                        "SYSTEM/skill-impact.md": link + "\n",
+                        "SYSTEM/log.d/2026-01.laptop.md": "- " + link.replace("](../", "](../../") + "\n",
+                        "Agents/life-coach/journal-log.md": link.replace("](../", "](../../") + "\n",
+                        "05 concepts/mine.md": "---\ntype: concept\nauthor_type: human\n---\n" + link + "\n",
+                        "05 concepts/mixed.md": "before " + link + "\n> [!human]\n> my words " + link + "\n\nafter " + link + "\n"})
+        r = self.run_mover(v, "alpha", "--write")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for rel in ("SYSTEM/log.md", "SYSTEM/decisions.md", "SYSTEM/Journal.md", "SYSTEM/skill-impact.md",
+                    "SYSTEM/log.d/2026-01.laptop.md", "Agents/life-coach/journal-log.md", "05 concepts/mine.md"):
+            self.assertIn("03%20Projects/alpha.md)", (v / rel).read_text(), rel)
+            self.assertIn(f"WARN left {rel} alone", r.stderr)
+        mixed = (v / "05 concepts" / "mixed.md").read_text()
+        self.assertEqual(mixed, "before [a](../03%20Projects/alpha/alpha.md)\n> [!human]\n> my words " + link +
+                         "\n\nafter [a](../03%20Projects/alpha/alpha.md)\n")
+        self.assertIn("left the > [!human] lines of 05 concepts/mixed.md alone", r.stderr)
+
+    def test_linking_note_vanishing_mid_run_is_a_warning(self):
+        v = self.vault({f"{P}/alpha.md": NOTE, "05 concepts/c.md": "[a](../03%20Projects/alpha.md)\n"})
+        import project_to_folder as M
+        real = M.os.rename
+
+        def rename_then_delete(a, b):
+            real(a, b)
+            (v / "05 concepts" / "c.md").unlink()
+        M.os.rename = rename_then_delete
+        try:
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                rc = M.main(["--vault", str(v), "alpha", "--write"])
+        finally:
+            M.os.rename = real
+        self.assertEqual(rc, 3)  # links left stale: a script can notice
+        self.assertIn("05 concepts/c.md vanished while running — not edited", err.getvalue())
+
+    def test_human_callout_forms_and_frontmatter_scope(self):
+        link = "[a](../03%20Projects/alpha.md)"
+        new = "[a](../03%20Projects/alpha/alpha.md)"
+        cases = {  # note body -> body after the move
+            "nested.md": ("> [!note]\n> > [!human]\n> > mine " + link + "\n", None),
+            "listed.md": ("- > [!human]\n  > mine " + link + "\n", None),
+            "quoted-list.md": ("> - > [!human]\n> mine " + link + "\n", None),
+            "list-in-list.md": ("1. - > [!human]\n   mine " + link + "\n", None),
+            "yaml-comment.md": ("---\nauthor_type: human  # mine\n---\n" + link + "\n", None),
+            "yaml-forms.md": ("--- \nauthor_type : Human\n---\n" + link + "\n", None),
+            "yaml-list.md": ("---\nauthor_type: [human]\n---\n" + link + "\n", None),
+            "lazy.md": ("> [!human]\n> mine\nlazy " + link + "\n\nafter " + link + "\n",
+                        "> [!human]\n> mine\nlazy " + link + "\n\nafter " + new + "\n"),
+            "bodyline.md": ("---\ntype: concept\n---\nauthor_type: human\n" + link + "\n",
+                            "---\ntype: concept\n---\nauthor_type: human\n" + new + "\n"),
+            "assisted.md": ("---\nauthor_type: human-assisted\n---\n" + link + "\n",
+                            "---\nauthor_type: human-assisted\n---\n" + new + "\n"),
+        }
+        v = self.vault({f"{P}/alpha.md": NOTE, **{f"05 concepts/{n}": body for n, (body, _) in cases.items()}})
+        r = self.run_mover(v, "alpha", "--write")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for name, (body, after) in cases.items():
+            with self.subTest(name):
+                self.assertEqual((v / "05 concepts" / name).read_text(), after or body)
+
+    def test_moved_note_human_text(self):
+        v = self.vault({f"{P}/alpha.md": "---\ntype: project\nauthor_type: human\n---\n[s](alpha/s.md)\n",
+                        f"{P}/alpha/s.md": "s",
+                        f"{P}/beta.md": NOTE + "[s](beta/s.md)\n> [!human]\n> [s](beta/s.md)\n", f"{P}/beta/s.md": "s"})
+        r = self.run_mover(v, "alpha", "--write")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(f"refusing {P}/alpha.md: author_type: human", r.stderr)
+        r = self.run_mover(v, "beta", "--write")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((v / P / "beta" / "beta.md").read_text(), NOTE + "[s](s.md)\n> [!human]\n> [s](beta/s.md)\n")
+        self.assertIn(f"left the > [!human] lines of {P}/beta.md alone", r.stderr)
+
+    def test_same_note_named_twice_moves_once(self):
+        v = self.vault({f"{P}/alpha.md": NOTE, "05 concepts/c.md": "[a](../03%20Projects/alpha.md)\n"})
+        r = self.run_mover(v, "alpha", f"{P}/alpha.md", "--write")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("1 note(s) moved, 1 linking note(s) edited", r.stdout)
+        self.assertEqual((v / "05 concepts/c.md").read_text(), "[a](../03%20Projects/alpha/alpha.md)\n")
+
+    def test_edited_notes_keep_mode_and_mtime(self):
+        v = self.vault({f"{P}/alpha.md": NOTE + "[s](alpha/s.md)\n", f"{P}/alpha/s.md": "s",
+                        "05 concepts/c.md": "[a](../03%20Projects/alpha.md)\n"})
+        old_ns = 1_600_000_000_123_456_789  # not a round number: no float rounding allowed
+        for f in (v / P / "alpha.md", v / "05 concepts/c.md"):
+            f.chmod(0o640)
+            os.utime(f, ns=(old_ns, old_ns))
+        r = self.run_mover(v, "alpha", "--write")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        moved, linking = (v / P / "alpha" / "alpha.md").stat(), (v / "05 concepts/c.md").stat()
+        self.assertEqual((moved.st_mode & 0o777, moved.st_mtime_ns), (0o640, old_ns))  # the moved note: as it was
+        self.assertEqual((linking.st_mode & 0o777, linking.st_mtime_ns), (0o640, old_ns + 1_000_000))  # own mtime + 1 ms
+
+    def test_long_crlf_frontmatter_is_fast(self):
+        fm = "---\r\n" + "".join(f"k{i}: v\r\n" for i in range(60)) + "---\r\n"
+        v = self.vault({f"{P}/alpha.md": NOTE})
+        (v / "05 concepts").mkdir()
+        (v / "05 concepts/c.md").write_bytes((fm + "[a](../03%20Projects/alpha.md)\r\n").encode())
+        t = time.monotonic()
+        r = self.run_mover(v, "alpha")
+        self.assertLess(time.monotonic() - t, 10)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("would edit 05 concepts/c.md", r.stdout)
+
+    def test_unknown_or_malformed_options_are_refused(self):
+        v = self.vault({f"{P}/alpha.md": NOTE})
+        for args in (("--vault=" + str(v), "alpha"), ("--vault", "--write", "alpha"), ("--force", "alpha")):
+            with self.subTest(args=args):
+                r = subprocess.run([sys.executable, str(BIN / "project_to_folder.py"), *args],
+                                   capture_output=True, text=True)
+                self.assertEqual(r.returncode, 2)
+        self.assertTrue((v / P / "alpha.md").is_file())
+
+    def test_moved_note_edited_during_the_moves_keeps_the_edit(self):
+        # alpha moves first; while it does, an autosave lands in beta (after the batch-wide check)
+        v = self.vault({f"{P}/alpha.md": NOTE, f"{P}/beta.md": NOTE + "[s](beta/s.md)\n", f"{P}/beta/s.md": "s"})
+        import project_to_folder as M
+        real = M.os.rename
+
+        def rename_then_autosave(a, b):
+            real(a, b)
+            if str(a).endswith("alpha.md"):
+                with open(v / P / "beta.md", "a") as fh:
+                    fh.write("mine\n")
+        M.os.rename = rename_then_autosave
+        try:
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                rc = M.main(["--vault", str(v), "alpha", "beta", "--write"])
+        finally:
+            M.os.rename = real
+        self.assertEqual(rc, 3)
+        self.assertEqual((v / P / "beta" / "beta.md").read_text(), NOTE + "[s](beta/s.md)\nmine\n")
+        self.assertIn("was edited during the run", err.getvalue())
+
+    def test_vault_flag_without_a_path_is_refused(self):
+        r = subprocess.run([sys.executable, str(BIN / "project_to_folder.py"), "--vault"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("--vault needs a path", r.stderr)
+
+    def test_moved_note_edited_after_the_plan_stops_the_run(self):
+        v = self.vault({f"{P}/alpha.md": NOTE + "[s](alpha/s.md)\n", f"{P}/alpha/s.md": "s", f"{P}/beta.md": NOTE})
+        import project_to_folder as M
+        real = M._blocked
+
+        def edit_then_check(moves, edits):
+            with open(v / P / "alpha.md", "a") as fh:
+                fh.write("autosaved\n")
+            return real(moves, edits)
+        M._blocked = edit_then_check
+        try:
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                rc = M.main(["--vault", str(v), "--all", "--write"])
+        finally:
+            M._blocked = real
+        self.assertEqual(rc, 1)
+        self.assertIn(f"changed while planning: {P}/alpha.md", err.getvalue())
+        self.assertTrue((v / P / "alpha.md").read_text().endswith("autosaved\n"))
+        self.assertTrue((v / P / "beta.md").is_file())  # nothing moved
+
+    def test_hand_kept_templates_beside_mirrors_are_edited(self):
+        v = self.vault({f"{P}/alpha.md": NOTE,
+                        "Skills/Skill TEMPLATE.md": "[a](../03%20Projects/alpha.md)\n",
+                        "Agents/domain-advisor TEMPLATE.md": "[a](../03%20Projects/alpha.md)\n",
+                        "Agents/coach.md": "[a](../03%20Projects/alpha.md)\n"})
+        r = self.run_mover(v, "alpha", "--write")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for rel in ("Skills/Skill TEMPLATE.md", "Agents/domain-advisor TEMPLATE.md"):
+            self.assertEqual((v / rel).read_text(), "[a](../03%20Projects/alpha/alpha.md)\n", rel)
+        self.assertEqual((v / "Agents/coach.md").read_text(), "[a](../03%20Projects/alpha.md)\n")  # mirror
+
+    def test_angle_bracket_and_titled_links(self):
+        v = self.vault({f"{P}/shed.md": NOTE + "[a](<shed/my quote.md>) [b](shed/q.md \"Title\") "
+                                              "![c](<shed/my quote.md#top> 'alt') [d](shed/q.md#s (paren)) "
+                                              "[e](shed/my%20quote.md)\n",
+                        f"{P}/shed/my quote.md": "q", f"{P}/shed/q.md": "q"})
+        r = self.run_mover(v, "shed", "--write")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("[a](<my quote.md>) [b](q.md \"Title\") ![c](<my quote.md#top> 'alt') [d](q.md#s (paren)) "
+                      "[e](my%20quote.md)", (v / P / "shed" / "shed.md").read_text())
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root ignores permissions")
+    def test_permission_problem_refuses_whole_batch(self):
+        v = self.vault({f"{P}/alpha.md": NOTE, f"{P}/shed.md": NOTE, f"{P}/shed/q.md": "q",
+                        "05 concepts/c.md": "[a](../03%20Projects/alpha.md)\n"})
+        ro_dir, ro_file = v / P / "shed", v / "05 concepts" / "c.md"
+        ro_dir.chmod(0o555)
+        ro_file.chmod(0o444)
+        self.addCleanup(ro_dir.chmod, 0o755)  # runs before the vault's rmtree (cleanups are LIFO)
+        for extra in ((), ("--write",)):
+            r = self.run_mover(v, "--all", *extra)
+            with self.subTest(write=bool(extra)):
+                self.assertEqual(r.returncode, 1)
+                self.assertIn(f"refusing: no write permission on {P}/shed, 05 concepts/c.md", r.stderr)
+        self.assertTrue((v / P / "alpha.md").is_file())
+        self.assertFalse((v / P / "alpha").exists())
+        self.assertTrue((v / P / "shed.md").is_file())
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root ignores permissions")
+    def test_read_only_folder_of_a_linking_note_refuses_the_batch(self):
+        v = self.vault({f"{P}/alpha.md": NOTE, "05 concepts/c.md": "[a](../03%20Projects/alpha.md)\n"})
+        ro_dir = v / "05 concepts"
+        ro_dir.chmod(0o555)
+        self.addCleanup(ro_dir.chmod, 0o755)
+        r = self.run_mover(v, "alpha", "--write")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("refusing: no write permission on 05 concepts —", r.stderr)
+        self.assertTrue((v / P / "alpha.md").is_file())
+
+    def test_case_only_clash_refused(self):
+        v = self.vault({f"{P}/Shed.md": NOTE, f"{P}/shed/q.md": "q", f"{P}/barn.md": NOTE})
+        r = self.run_mover(v, "--all", "--write")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(f"refusing {P}/Shed.md: name differs only by letter case from {P}/shed", r.stderr)
+        self.assertTrue((v / P / "Shed.md").is_file())
+        self.assertEqual(sorted(os.listdir(v / P / "shed")), ["q.md"])
+        self.assertTrue((v / P / "barn.md").is_file())
+
+    def test_case_only_clash_inside_existing_folder(self):
+        v = self.vault({f"{P}/shed.md": NOTE, f"{P}/shed/SHED.md": "other"})
+        r = self.run_mover(v, "shed", "--write")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(f"refusing to overwrite {P}/shed/", r.stderr)
+        self.assertEqual((v / P / "shed" / "SHED.md").read_text(), "other")
+        self.assertTrue((v / P / "shed.md").is_file())
+
+    def test_two_notes_differing_only_by_case(self):
+        v = self.vault({f"{P}/shed.md": NOTE})
+        (v / P / "Shed.md").write_text("other")
+        if (v / P / "shed.md").read_text() == "other":
+            self.skipTest("case-insensitive filesystem: two such notes can't exist here")
+        r = self.run_mover(v, "--all", "--write")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(f"refusing {P}/Shed.md: name differs only by letter case from {P}/shed.md", r.stderr)
+        self.assertEqual(sorted(os.listdir(v / P)), ["Shed.md", "shed.md"])
+
+    def test_reserved_slug_refused(self):
+        for rel in (f"{P}/archive.md", f"{P}/Trails.md", f"{P}/archive/trails.md"):
+            with self.subTest(rel=rel):
+                v = self.vault({rel: NOTE, f"{P}/barn.md": NOTE, f"{P}/archive/old/old.md": NOTE})
+                r = self.run_mover(v, "--all", "--write")
+                self.assertEqual(r.returncode, 1)
+                self.assertIn(f"refusing {rel}: '{Path(rel).stem}' is a reserved folder name", r.stderr)
+                self.assertIn("rename the note", r.stderr)
+                self.assertTrue((v / rel).is_file())
+                self.assertTrue((v / P / "barn.md").is_file())
+                self.assertTrue((v / P / "archive" / "old" / "old.md").is_file())
 
     def test_no_args_is_usage(self):
         self.assertEqual(self.run_mover(self.vault({}),).returncode, 2)

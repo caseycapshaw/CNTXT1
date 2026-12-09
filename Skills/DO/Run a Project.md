@@ -6,15 +6,15 @@ frequency: ad-hoc
 tools: ["Write", "Edit", "Read"]
 owner: "{{NAME}}"
 status: active
-version: "1.2"
+version: "1.3"
 tags: [do, kb-meta]
 aliases: ["Run a project", "Run an initiative", "Run an Initiative", "Start an initiative", "Start a project", "Close a project", "Open a project", "run-a-project"]
 summary: Opens, updates, or closes a 03 Projects/ note that carries a multi-action workstream from start to done.
-updated: 2026-12-08
+updated: 2026-12-09
 author_type: script
 ---
 
-> _Generated from `.claude/skills/run-a-project/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
+> _Generated from `.claude/skills/run-a-project/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-09_
 
 # Skill — Run a project
 
@@ -43,7 +43,7 @@ author_type: script
    line *and* its Projects section (one-line summary).
 5. Regenerate the link map (`SYSTEM/bin/build-link-map.sh`). If `serves:`
    was set, also `uv run python SYSTEM/bin/build_horizon_serves.py --write`.
-   Append one line to `SYSTEM/log.md`.
+   Log it with `SYSTEM/bin/log-line "<text>"`.
 
 ## Keep it current (whenever the workstream moves)
 
@@ -68,7 +68,7 @@ author_type: script
    regenerate the link map (`SYSTEM/bin/build-link-map.sh` — wikilinks keep
    resolving, only the path changes).
 5. Move its `index.md` entry from the live line/list to the section's Done
-   line. Log the close in `SYSTEM/log.md`.
+   line. Log the close with `SYSTEM/bin/log-line`.
 
 ## Gotchas / rules
 
@@ -90,7 +90,7 @@ author_type: script
 - [ ] Project note exists at `03 Projects/<slug>/<slug>.md` with `type: project` frontmatter and a two-line Outcome; lint check 6a passes.
 - [ ] Listed in `index.md` (Quick map live line + Projects section).
 - [ ] At least one open task seeded in the task source (notes: an inline `#action`).
-- [ ] Link map regenerated; `SYSTEM/log.md` entry appended.
+- [ ] Link map regenerated; logged with `SYSTEM/bin/log-line`.
 
 ## Related
 [[skills]] (skill index) · [[SCHEMA]] (conventions) · [[Optimize the knowledge base]] (projects are part of the index-budget review)

@@ -5,16 +5,16 @@ trigger: "{{NAME}} says \"close\", \"close session\", \"wrap up\", or an equival
 frequency: ad-hoc
 tools: [SYSTEM/log.md, SYSTEM/decisions.md, SYSTEM/skill-impact.md, SYSTEM/bin/cap_check.py, git]
 owner: "{{NAME}}"
-version: "1.1"
+version: "1.2"
 status: active
 tags: [do, kb-meta]
 aliases: [Close a Session, close-a-session, close ritual]
 summary: The single-door session close — one feedback question, then record (log, decisions, digests), then review (route learnings by scope; skill proposals → skill-impact ledger).
-updated: 2026-09-28
+updated: 2026-12-09
 author_type: script
 ---
 
-> _Generated from `.claude/skills/close-a-session/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-09-28_
+> _Generated from `.claude/skills/close-a-session/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-09_
 
 # Skill — Close a Session
 
@@ -30,7 +30,7 @@ author_type: script
 1. **Threshold feedback pause — before anything else.** Ask {{NAME}} **one** open question: *"Any feedback on this session — friction, misses, keepers — or 'nothing'?"* Never a questionnaire. The close proceeds in full regardless of the answer; the answer is recorded in step 2 and is the highest-signal input to step 3. (Unattended closes skip this — nobody to ask.)
 
 2. **Record — never skippable, runs first.**
-   a. One line in `SYSTEM/log.md` for the session's work (if not already logged).
+   a. One line with `SYSTEM/bin/log-line` for the session's work (if not already logged).
    b. **The ledger question: did {{NAME}} rule anything this session?** Each ruling they triggered with an explicit ruling-verb ("decided", "adopted", "that's a decision"…), or that they confirm now, appends one line to `SYSTEM/decisions.md` — index-not-record (date + title + 1–2 sentences + pointer). When unsure whether something was a ruling, ask — their confirmation counts; your inference alone does not.
    c. If a role session: refresh that role's digest per its KB-sync contract, then run `python3 SYSTEM/bin/cap_check.py` — over cap means compact now (rewrite the state from what is still true) or declare a dated `cap_exception:`.
    d. If a project session: update its "Now & next" + `updated:`; append a `## Trail` line if the note keeps one.

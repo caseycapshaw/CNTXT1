@@ -3,6 +3,61 @@
 Notable framework changes to the CNTXT1 starter kit. Newest first. (Your instance's
 own history lives in its `SYSTEM/log.md`.)
 
+## 2026-12-09 — cleanup of the 2026-12-08/09 changes
+
+Small fixes found while reviewing the last five kit changes. No new features.
+
+- **Lint check 22** now reads a wrapped `- [ ] … #action` bullet as one task, so a tag on
+  the continuation line counts (an indented child bullet stays its own
+  item), and matches tags whole (`#actionable`, `#automation` are other tags; `#action/sub`
+  still counts).
+- **`task-source.conf`:** `outbox=` must be a folder under `SYSTEM/` (it could point at the
+  vault root or a content folder); `.`/empty path parts are refused (a trailing `/` is
+  fine). With `source=external`, check your `task-source.conf` after updating: an
+  `outbox=` outside `SYSTEM/` or a `mirror=./…` path now stops the scripts with an error.
+- **`automation/daily-plan.sh` / `daily-summary.sh`** with `source=external`: the plan lists
+  the task app's priority tasks (the Tasks-plugin query only reads notes) and the summary
+  counts open tasks through `task_source.py`; both say so when the mirror is stale. The plan
+  (and its retry stub) also flags a broken `task-source.conf` instead of quietly falling back.
+- **Logging:** every shipped skill that logs now says `SYSTEM/bin/log-line` instead of
+  "append to `SYSTEM/log.md`" (the one-log-writer rule): Add a Person v1.1, Capture a
+  Meeting v1.3, Capture a YouTube Video v1.2, Close a Session v1.2, Create a Directory
+  Dashboard v1.1, Run a DARE Pass v1.2, File a New Note v1.4, Optimize the Knowledge Base
+  v1.3, Pull Framework Updates v1.3, Review an Area v1.2, Run a Project v1.3, Run the KB
+  Health Check v1.3, Audit State Freshness v1.2, Audit the KB System v1.3, the `compile`
+  agent v1.3 and the domain-advisor template (which also now files anomaly tasks in the
+  task source).
+- **`check_skills.py`** reads `[x](<name with spaces.md>)` links (a reference linked that
+  way was reported as unlinked).
+- **`regen-all.sh`:** a clearer hint when this vault's own path has a quote; a login
+  profile that prints without a trailing newline no longer breaks the handshake; a 255
+  mid-run says it may be the run's own exit code.
+- **`project_to_folder.py` closes its known gaps.** Relative links *into* a moved note are
+  re-pointed across the whole vault (`.claude/` included), so projects converted in separate
+  runs still link to each other; the generated `Skills/`/`Agents/*.md` mirrors are left for
+  `regen-all.sh`, and `raw/` captures (append-only) are left with a warning. Links written as
+  `[t](<name with spaces.md>)` or with a title are rewritten too, keeping brackets, title and
+  `#anchor`. Every planned write is checked for permission first, and the whole batch is
+  refused, naming the paths, rather than stopping halfway. Also refused with a clear message:
+  names that clash only by letter case (`Shed.md` beside `shed/`, one folder on macOS) and
+  notes named `archive` or `trails` (reserved folders under `03 Projects/`; rename the slug
+  first). The dry run lists every linking note it would edit. It never rewrites text SCHEMA
+  keeps from machines — `raw/`, the log, `decisions.md`, the journals, `skill-impact.md`,
+  trails, `author_type: human`
+  notes (frontmatter) and `> [!human]` callouts, nested or in list items, up to the next
+  blank line — it warns with the links left stale instead (a moved note with `author_type:
+  human` is refused: move it by hand); the hand-kept `* TEMPLATE.md`
+  files beside the mirrors are edited like any note. Linking-note edits are atomic and
+  compare-and-swap, stamped with the note's own mtime + 1 ms so a sync tool prefers a
+  concurrent human edit (their folders are permission-checked too), and a note that changes,
+  vanishes or can't be written mid-run is a WARN, not a crash, and the run exits 3. The
+  moved note itself is rewritten atomically, keeping its mode and mtime; if it changed
+  after the plan read it, nothing moves (an edit landing mid-run is kept, unrewritten, with a
+  WARN), and a note named twice moves once; unknown options are refused; reference-style link definitions and
+  case-only matches are not rewritten (its docstring lists the limits).
+- The two legacy alias skills carry `owner:` like every other skill.
+- The 2026-12-08 task-source entry below now lists every skill it changed.
+
 ## 2026-12-09 — writer rules for multi-machine vaults
 
 Three rules that complete *one log writer* for a vault synced across machines. **Nothing
@@ -53,8 +108,9 @@ behaviour, byte for byte.
   (they omitted it), so check 22 never FAILs them.
 - **SCHEMA § Conventions, *Task source*** (new bullet) describes both modes; Run a Project v1.2, File a New Note v1.3,
   Run the KB Health Check v1.2, Capture a Meeting v1.2, Review an Area v1.1, Optimize the
-  Knowledge Base v1.2 and `project-worker` v1.3 say "create a task in your task source"
-  with the notes default spelled out.
+  Knowledge Base v1.2, Audit State Freshness v1.1, Audit the KB System v1.2, Run a DARE
+  Pass v1.1, Delegate a Project to a CMUX Workspace v1.2 and `project-worker` v1.3 say
+  "create a task in your task source" with the notes default spelled out.
 
 **Switching to an external app:** write a mirror job for your app that meets the contract
 and schedule it (more often than `max_age_min`); move your open `#action` lines into the

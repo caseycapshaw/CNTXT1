@@ -7,11 +7,11 @@ metadata:
   kind: worker
   name: compile
   description: "Compile a raw capture into (or update) a 05 concepts/ article, per this vault's compiler discipline"
-  version: "1.2"
+  version: "1.3"
   color: blue
   status: active
   tags: [agents, kb-meta]
-  updated: 2026-12-08
+  updated: 2026-12-09
 ---
 
 
@@ -45,7 +45,7 @@ Rules:
 - Update `index.md`'s Quick map if you added/renamed a concept (the Concepts
   section itself is generated — run `SYSTEM/bin/regen-all.sh`). Do **not**
   write narrative change history into `index.md` — that goes in
-  `SYSTEM/log.md`.
+  the log (`SYSTEM/bin/log-line`).
 - Don't invent facts. Every claim in a concept must trace back to something in
   the raw capture or a file you actually read — flag gaps as open questions
   instead of filling them in.
