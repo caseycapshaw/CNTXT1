@@ -5,14 +5,14 @@ description: "Drive one workstream from its 03 Projects/<slug>.md note, writing 
 version: "1.1"
 color: green
 status: active
-tags: [agent, kb-meta, projects]
+tags: [agents, kb-meta]
 updated: 2026-09-28
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: sonnet
 author_type: script
 ---
 
-> _Generated from `.claude/agents/project-worker.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-09-28_
+> _Generated from `.claude/agents/project-worker.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
 
 # System prompt
 

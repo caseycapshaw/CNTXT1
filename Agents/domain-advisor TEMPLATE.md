@@ -6,7 +6,7 @@ model: sonnet
 tools: [Read, Write, Edit, Bash, Glob, Grep]
 color: purple
 status: active
-tags: [agent, {{domain}}, advisor]
+tags: [agents, {{domain}}]   # registry tags only (SYSTEM/tags.md) — add {{domain}} there
 updated: YYYY-MM-DD
 ---
 

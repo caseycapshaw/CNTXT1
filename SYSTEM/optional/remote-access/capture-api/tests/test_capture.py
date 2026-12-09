@@ -115,6 +115,9 @@ class TestCaptureWrite(unittest.TestCase):
 
             self.assertTrue(dest.exists())
             text = dest.read_text(encoding="utf-8")
+            self.assertTrue(text.startswith(
+                '---\ntype: raw\ncaptured: 2026-09-28\nvia: "capture-api (manual)"\n'
+                'description: "My Test Note"\n---\n\n'))
             self.assertIn("# 2026-09-28 — My Test Note", text)
             self.assertIn("Test note body", text)
             self.assertIn("Source: capture-api (manual)", text)

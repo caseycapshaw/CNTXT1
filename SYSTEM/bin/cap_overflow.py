@@ -113,7 +113,9 @@ def build_new_trail(note_path: Path, fm: str, moved: list[str]) -> str:
     slug = note_path.stem
     desc_val = f'Append-only history moved out of {slug} by SYSTEM/bin/cap_overflow.py (Milestones over the {400}-word cap) — moved verbatim, nothing edited.'
     tags_m = re.search(r"^tags:\s*\[([^\]]*)\]", fm, re.MULTILINE)
-    tags = "[trail" + (f", {tags_m.group(1)}" if tags_m else "") + "]"
+    # v2: registry tags only, never a type word (SYSTEM/tags.md) — inherit the owner's domain tags.
+    owner_tags = [t.strip() for t in (tags_m.group(1).split(",") if tags_m else []) if t.strip()]
+    tags = "[" + ", ".join(t for t in owner_tags if t not in ("trail", "project", "area")) + "]"
     today = dt.date.today().isoformat()
     rel = note_path.relative_to(VAULT)
     header = (
@@ -121,6 +123,7 @@ def build_new_trail(note_path: Path, fm: str, moved: list[str]) -> str:
         "type: trail\n"
         f'of: "[[{slug}]]"\n'
         f"description: {desc_val}\n"
+        f"created: {today}\n"
         f"updated: {today}\n"
         f"tags: {tags}\n"
         "---\n\n"

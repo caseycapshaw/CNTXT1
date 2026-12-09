@@ -1,9 +1,9 @@
 ---
 type: concept
 description: David Allen's Getting Things Done — the five-step workflow, the six Horizons of Focus, and the project-vs-area distinction built into this KB's 03 Projects / 02 Areas / 01 Horizons stack.
+created: 2026-09-28
 updated: 2026-09-28
-status: current
-tags: [concept, method]
+tags: [method]
 ---
 
 # Concept — GTD (Getting Things Done)

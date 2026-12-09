@@ -7,8 +7,8 @@ reach your KB without Cloudflare's "Managed OAuth" — claude.ai's custom-connec
 flow has a known bug with it, so this server carries its own small single-user
 OAuth 2.1 authorization server and Cloudflare Access only guards `/authorize`.
 
-**Single implementation, reused:** the five tools (`kb_index`, `kb_read`,
-`kb_search`, `kb_actions`, `kb_capture`) and the whole JSON-RPC dispatch
+**Single implementation, reused:** the six tools (`kb_index`, `kb_read`,
+`kb_search`, `kb_find`, `kb_actions`, `kb_capture`) and the whole JSON-RPC dispatch
 (`handle()`) are imported directly from `$VAULT/SYSTEM/bin/kb-mcp-server.py`
 via `importlib`. This file only adds the HTTP/OAuth transport. **Personalize the
 `INSTRUCTIONS` block in `kb-mcp-server.py` first** (`{{NAME}}`, `{{SCOPE}}`) — the server

@@ -22,7 +22,7 @@ Vault root is resolved from this file's location (SYSTEM/bin/ → vault), so the
 script needs no configuration beyond the INSTRUCTIONS block. Wikilinks resolve
 through SYSTEM/link-map.md — the same one-lookup table the agents use.
 
-Read path: kb_index / kb_lookup / kb_read / kb_search / kb_actions (read-only).
+Read path: kb_index / kb_lookup / kb_read / kb_search / kb_find / kb_actions (read-only).
 Write path: kb_capture only — new dated file in raw/ + one SYSTEM/log.md line.
 Nothing else in the vault is writable from here by design (the compile →
 index → log pipeline stays in Claude Code, per SYSTEM/SCHEMA.md).
@@ -126,6 +126,27 @@ TOOLS = [
                 "query": {"type": "string", "description": "Literal text to find"}
             },
             "required": ["query"],
+        },
+    },
+    {
+        "name": "kb_find",
+        "description": (
+            "Filter notes by frontmatter metadata instead of full text: type, tag, person, area, status, "
+            "and a date range. Returns 'path — description' lines. Use for questions like 'active projects "
+            "in an area', 'notes involving a named person', or 'raw captures since a date'."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "type": {"type": "string", "description": "e.g. project, area, person, org, concept, raw, daily, note"},
+                "tag": {"type": "string", "description": "a tag from SYSTEM/tags.md"},
+                "person": {"type": "string", "description": "person/org name, matches people: or the note itself"},
+                "area": {"type": "string", "description": "area slug, matches area:/of:/serves:"},
+                "status": {"type": "string"},
+                "since": {"type": "string", "description": "YYYY-MM-DD inclusive"},
+                "until": {"type": "string", "description": "YYYY-MM-DD inclusive"},
+                "date_field": {"type": "string", "description": "updated (default), created, captured, date"},
+            },
         },
     },
     {
@@ -320,6 +341,12 @@ def tool_kb_capture(args):
         n += 1
     rel = dest.relative_to(VAULT)
     body = (
+        # Frontmatter v2 raw block (SYSTEM/SCHEMA.md § Frontmatter (v2)).
+        "---\ntype: raw\n"
+        f"captured: {today}\n"
+        "via: kb_capture (MCP)\n"
+        f"description: {json.dumps(args['topic'].strip(), ensure_ascii=False)}\n"
+        "---\n\n"
         f"# {today} — {args['topic'].strip()}\n\n"
         f"> Source: Claude Desktop conversation, captured via the CNTXT MCP "
         f"server (kb_capture). Un-compiled inbox item.\n\n{content}\n"
@@ -336,11 +363,129 @@ def tool_kb_capture(args):
     )
 
 
+def _strip_comment(s):
+    """Drop an unquoted trailing YAML comment (` #` outside quotes)."""
+    q = None
+    for i, c in enumerate(s):
+        if q:
+            if c == q:
+                q = None
+        elif c in "\"'":
+            q = c
+        elif c == "#" and (i == 0 or s[i - 1] in " \t"):
+            return s[:i].rstrip()
+    return s
+
+
+_ESCAPES = {'"': '"', "\\": "\\", "n": "\n", "t": "\t", "/": "/"}
+
+
+def _scalar(s):
+    s = _strip_comment(s).strip()
+    if len(s) >= 2 and s[0] == s[-1] == '"':
+        # YAML double-quoted scalar: undo the common escapes (\" \\ \n \t).
+        return re.sub(r'\\(u[0-9a-fA-F]{4}|.)',
+                      lambda m: chr(int(m.group(1)[1:], 16)) if len(m.group(1)) == 5
+                      else _ESCAPES.get(m.group(1), m.group(0)), s[1:-1])
+    if len(s) >= 2 and s[0] == s[-1] == "'":
+        return s[1:-1].replace("''", "'")
+    return s
+
+
+def parse_frontmatter(text):
+    """Stdlib subset-YAML reader for kb_find: top-level scalars, inline lists and
+    block lists. The block opens and closes with a line that is exactly `---`.
+    Keys nested under a mapping (e.g. a skill's `metadata:`) are ignored, so their
+    list items never attach to a top-level key. Not a general parser."""
+    lines = text.lstrip("\ufeff").splitlines()
+    if not lines or lines[0].rstrip() != "---":
+        return {}
+    try:
+        end = next(i for i, ln in enumerate(lines[1:], 1) if ln.rstrip() == "---")
+    except StopIteration:
+        return {}
+    data, key = {}, None
+    for line in lines[1:end]:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        item = re.match(r"^(\s*)-\s*(.*)$", line)
+        if item:
+            if key is not None and isinstance(data.get(key), list):
+                val = _scalar(item.group(2))
+                if val:
+                    data[key].append(val)
+            continue
+        m = re.match(r"^([A-Za-z_][\w-]*):\s*(.*)$", line)
+        if not m:
+            key = None  # an indented (nested) key or a continuation line
+            continue
+        key, val = m.group(1), _strip_comment(m.group(2)).strip()
+        if val.startswith("[") and val.endswith("]"):
+            data[key] = [_scalar(x) for x in re.findall(r'"(?:[^"\\]|\\.)*"|\'[^\']*\'|[^,\s][^,]*', val[1:-1]) if x.strip()]
+        elif val:
+            data[key] = _scalar(val)
+        else:
+            data[key] = []
+    return data
+
+
+def _norm(v):
+    return v.strip().strip("[]").split("|", 1)[0].strip().lower()  # [[slug|Alias]] → slug
+
+
+def _vals(d, *keys):
+    out = []
+    for k in keys:
+        v = d.get(k)
+        out += [_norm(x) for x in (v if isinstance(v, list) else [v]) if isinstance(x, str) and x]
+    return out
+
+
+def tool_kb_find(args):
+    a = {k: str(v).strip() for k, v in (args or {}).items() if v not in (None, "")}
+    if not set(a) - {"date_field"}:
+        raise ValueError("give at least one filter: type, tag, person, area, status, since, until")
+    for k in ("since", "until"):
+        if k in a and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(a[k])):
+            raise ValueError(f"{k} must be YYYY-MM-DD, got {a[k]!r}")
+    dfield = a.get("date_field", "updated")
+    hits = []
+    for p in md_files():
+        rel = str(p.relative_to(VAULT))
+        d = parse_frontmatter(p.read_text(encoding="utf-8", errors="replace"))
+        if not d:
+            continue
+        if "type" in a and _norm(str(d.get("type", ""))) != a["type"].lower():
+            continue
+        if "status" in a and _norm(str(d.get("status", ""))) != a["status"].lower():
+            continue
+        if "tag" in a and a["tag"].lower() not in _vals(d, "tags"):
+            continue
+        if "person" in a and _norm(a["person"]) not in _vals(d, "people") + [p.stem.lower()]:
+            continue
+        if "area" in a and _norm(a["area"]) not in _vals(d, "area", "of", "serves"):
+            continue
+        # An explicit date_field is the only field read: a note without it never matches.
+        fields = (dfield,) if "date_field" in a else ("updated", "created", "captured", "date")
+        when = str(next((d.get(k) for k in fields if d.get(k)), "") or "")[:10]
+        if "since" in a and not (when and when >= a["since"]):
+            continue
+        if "until" in a and not (when and when <= a["until"]):
+            continue
+        desc = d.get("description")
+        hits.append(f"{rel} — {desc}" if isinstance(desc, str) and desc else rel)
+    if not hits:
+        return "No notes match " + ", ".join(f"{k}={v}" for k, v in sorted(a.items())) + "."
+    out = "\n".join(sorted(hits)[:200])
+    return clip(out + ("\n\n[capped at 200 — add a filter]" if len(hits) > 200 else ""))
+
+
 TOOL_FNS = {
     "kb_index": tool_kb_index,
     "kb_lookup": tool_kb_lookup,
     "kb_read": tool_kb_read,
     "kb_search": tool_kb_search,
+    "kb_find": tool_kb_find,
     "kb_actions": tool_kb_actions,
     "kb_capture": tool_kb_capture,
 }

@@ -3,6 +3,72 @@
 Notable framework changes to the CNTXT1 starter kit. Newest first. (Your instance's
 own history lives in its `SYSTEM/log.md`.)
 
+## 2026-12-08 — frontmatter v2
+
+Every note in the content roots now carries frontmatter, so an agent can filter by type,
+tag, person, area, status or date without a full-text search.
+
+- **SCHEMA § Frontmatter (v2)** — core keys (`type description created updated status
+  tags aliases`), relations (`area serves people related source compiled_into of`),
+  per-type keys (project `started due completed`, area `review reviewed`, raw `captured
+  via`, daily `date`, trail and owner-folder notes `of:`), the raw frontmatter block, and
+  coverage. Concept and area lines drop `status: current` and `tags: [<type>, …]`.
+- **Tag registry `SYSTEM/tags.md`** — a short starter vocabulary. Tags come only from
+  it, and never repeat the note's type.
+- **Models** (`SYSTEM/schemas/base_models.py`) — `RelationsMixin` (`created`, `people`,
+  `related`) on every compiled type; `description:` now required on people and orgs;
+  project `due`/`completed`; new `RawFrontmatter`, `DailyFrontmatter`, `NoteFrontmatter`,
+  `TrailFrontmatter`. Dates must be plain `YYYY-MM-DD` (no datetimes, no `20260101`).
+- **`validate_frontmatter.py --coverage`** (`--summary`, `--strict`, `--vault`) checks
+  every `.md` in `00 daily/`, `01 Horizons/`, `02 Areas/`, `03 Projects/`, `04 People/`,
+  `05 concepts/`, `raw/` and `Agents/`, subfolders included, plus every tag (registry slugs only). **Lint
+  check 9** runs it and FAILs on any issue. Tests: `SYSTEM/bin/tests/test_validate_frontmatter.py`.
+- **`kb_find`** (MCP) — filter notes by frontmatter: type, tag, person, area, status,
+  date range. Also exposed by `mcp-remote`.
+- **Writers emit v2:** `kb_capture`, capture-api, `daily-plan.sh`, `daily-summary.sh`,
+  the gardener's digest note, `cap_overflow.py` trails. Templates, the shipped notes,
+  the agent definitions and the raw-capture skills (File a New Note, the meeting and
+  YouTube capture skills) follow it.
+
+**Upgrading an existing vault:** lint check 9 is a hard FAIL until your notes comply.
+After pulling, run `uv run python SYSTEM/bin/validate_frontmatter.py --coverage` and fix
+what it names:
+
+- **`no frontmatter`** — add a block. Raw captures get the raw block from SCHEMA (adding
+  frontmatter to a raw file is allowed; never touch its body). Day notes get `type: daily`
+  + `date:`. Files inside an owner's folder (an area's working folder, `Agents/<role>/`)
+  get `type: note` + `of: "[[owner]]"`.
+- **`type: Input should be 'note'` / `of: Field required`** — a supporting file inside an
+  owner's folder (`02 Areas/<slug>/`, `03 Projects/<slug>/`, `05 concepts/<slug>/`,
+  `Agents/<role>/`) that already carries another type: change it to `type: note` and add
+  `of: "[[owner]]"`. Only the owner note itself keeps its own type.
+- **`description: Field required`** — add one stable sentence. New for person and org
+  notes; already required on concepts, projects, areas, goals and horizons.
+- **`tag 'concept' repeats the note's type`** — drop type words (`concept`, `project`,
+  `area`, `person`, `org`, `goal`, `horizon`, `trail`, `raw`, `daily`, `note`) from `tags:`.
+- **`unknown tag 'x'`** — use a registry tag, or add a row `| \`x\` | meaning |` to
+  `SYSTEM/tags.md`. On a generated `Agents/<role>.md` mirror (the kit's own roles moved
+  from `agent` to `agents`), fix the tag in `.claude/agents/<role>.md` and regenerate —
+  never edit the mirror.
+- **`… entries must be wikilinks ("[[slug]]")`** on `people:`, `related:`,
+  `compiled_into:` — wrap each value: `related: other-note` →
+  `related: ["[[other-note]]"]`, `people: Jane Roe` → `people: ["[[Jane Roe]]"]`.
+- **`source: Input should be a valid string`** — on raw notes `source:` is one string (the
+  URL, thread or call); move any extra sources into the body or `related:`.
+- **`date: Field required`** — a day note needs `date: YYYY-MM-DD` (its file name).
+- **`tags: Input should be a valid list`** — write `tags: [home]`, not `tags: home`.
+- **`frontmatter is not a valid YAML mapping`** — the block between the `---` lines must
+  parse as `key: value` YAML; fix the quoting or indentation it names.
+- **`tag 'X' is not a slug`** — tags are lowercase letters, digits and hyphens only:
+  rename `Home` → `home`, `home/garden` → `home-garden`, `snake_case` → `snake-case`
+  (in the note and the registry). A registry row that doesn't parse is its own error.
+- **`type: missing`** — every note needs a `type:` matching its folder (`raw`, `daily`,
+  `note`, `concept` …); an empty `---`/`---` block no longer passes.
+- **Date errors** — rewrite datetimes and compact dates as `YYYY-MM-DD`.
+- `status: current` still validates; you can delete it (it is the default).
+- If you keep your own `SYSTEM/schemas/models.py` subclasses, they inherit the v2 keys
+  from `base_models.py`; nothing to change unless they redefine `tags` defaults.
+
 ## 2026-12-08 — skill-authoring gate fixes
 
 - **Check 21** shows the checker's full output if it crashes, and shows dated-detail

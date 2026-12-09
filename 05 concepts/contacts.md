@@ -1,9 +1,9 @@
 ---
 type: concept
 description: The People index — the who-for-what map and grouped tables over the 04 People/ folder.
+created: 2026-06-30
 updated: 2026-08-13
-status: current
-tags: [concept, index]
+tags: [kb-meta]
 ---
 
 # Concept — Contacts (People index)
@@ -41,7 +41,7 @@ _Start: run [[Add a person to the KB]] for each key person from your setup inter
 
 ## 🏢 Service directory (generated)
 
-_Generated: 2026-09-28 by SYSTEM/bin/build_contacts_directory.py — from 04 People/ frontmatter; edit the notes, not this block._
+_Generated: 2026-12-08 by SYSTEM/bin/build_contacts_directory.py — from 04 People/ frontmatter; edit the notes, not this block._
 
 ### Orgs & vendors (`type: org`)
 

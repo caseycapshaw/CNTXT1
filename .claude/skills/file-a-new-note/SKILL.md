@@ -10,11 +10,11 @@ metadata:
   tools: "Read, Write, Grep, Bash (link-map regen)"
   owner: "{{NAME}}"
   status: active
-  version: "1.0"
+  version: "1.1"
   tags: [do, kb-meta]
   aliases: [File a New Note, new-note decision tree, file-a-new-note]
   summary: The new-note decision tree — capture to raw first, then one type question per branch (person/org → work via endpoint test → knowledge → procedure → orientation) picks the template; fall-throughs are recorded, never forced.
-  updated: 2026-09-28
+  updated: 2026-12-08
 ---
 
 # Skill — File a New Note
@@ -33,7 +33,8 @@ attachments (→ `attachments/<owning-note-slug>/`), and agent working folders.
 
 1. **Capture first.** If the item quotes or summarizes a source (conversation,
    document, email, research, statement), land it verbatim in
-   `raw/YYYY-MM-DD-topic.md` — append-only, no frontmatter needed. If it
+   `raw/YYYY-MM-DD-topic.md` — append-only, opening with the raw frontmatter
+   block ([[SCHEMA]] § Frontmatter (v2)). If it
    contains no durable facts, stop here. Otherwise the raw file becomes the
    citation for whatever the tree creates next.
 2. **Walk the type branch — first match wins.**
@@ -77,8 +78,8 @@ attachments (→ `attachments/<owning-note-slug>/`), and agent working folders.
   a project.
 - The tree governs *note creation*, not compilation quality — a concept that
   fails "traces to raw" is a step-1 miss, go back and capture.
-- `raw/` is append-only and frontmatter-free by convention; don't "improve" it
-  with YAML.
+- `raw/` bodies are append-only; only the frontmatter block may be added or
+  corrected (it is metadata), never the text below it.
 - Unevaluated tools do not get a peer `type: concept` until an adopt/decline
   ruling — park them as a `## Watch` list on the owning project, or tag
   `watchlist` if a concept is the right home.

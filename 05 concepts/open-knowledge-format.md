@@ -1,9 +1,9 @@
 ---
 type: concept
 description: Google's OKF v0.1 — the open interchange standard for Karpathy-style LLM wikis, how a CNTXT1 vault maps to it, and how to adopt it at the boundaries.
+created: 2026-07-13
 updated: 2026-07-13
-status: current
-tags: [concept, method]
+tags: [method]
 ---
 
 # Concept — Open Knowledge Format (OKF)

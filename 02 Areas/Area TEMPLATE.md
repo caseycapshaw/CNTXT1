@@ -1,7 +1,7 @@
 ---
 type: area
 description: <one-line summary of the responsibility — single-sources the index one-liner>
-status: current       # areas are never done — an area that ends gets its durable facts distilled and the note archived to raw/ (rare)
+created: YYYY-MM-DD
 updated: YYYY-MM-DD   # bump on every meaningful rewrite (same rule as concepts)
 review: monthly       # weekly | monthly | quarterly — audited by SYSTEM/bin/audit-area-reviews.sh
 reviewed: YYYY-MM-DD  # bumped by [[Review an Area]] each pass
@@ -9,7 +9,7 @@ area: "[[<parent>]]"  # SUB-AREAS ONLY (e.g. 02 Areas/Assets/ children up-link "
 serves: "[[<goal-slug>]]"   # optional — a type: goal note (or a horizon). Does not replace area: on children.
 owner: {{NAME}}       # ASSET SUB-AREAS — {{NAME}} | household | "[[Full Name]]" (primary owner) — delete otherwise
 serviced-by: "[[<org>]]"  # optional — the type: org vendor that maintains this asset
-tags: [area, <domain>]
+tags: [<domain>]      # from SYSTEM/tags.md — never `area` (the type says that)
 ---
 
 # Area — {Title}

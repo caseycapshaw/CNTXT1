@@ -4,6 +4,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -155,6 +156,60 @@ class McpTests(unittest.TestCase):
             out = m.tool_kb_lookup({"query": "method", "limit": bad})
             self.assertIn("\n1. ", out)
             self.assertNotIn("\n2. ", out)
+
+
+class KbFindTests(unittest.TestCase):
+    """kb_find's stdlib frontmatter reader and filters (frontmatter v2)."""
+
+    def setUp(self):
+        self.m = load("kbmcp_find", "kb-mcp-server.py")
+        self.m.VAULT = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.m.VAULT, ignore_errors=True)
+        notes = {
+            "05 concepts/quoted.md": '---\ntype: concept\ndescription: "Say \\"hi\\"\\nthen go"\n'
+                                     "updated: 2026-02-01\ntags:\n  - method\n---\nBody\n",
+            "05 concepts/no-created.md": "---\ntype: concept\nupdated: 2026-03-01\n---\n",
+            "05 concepts/created.md": "---\ntype: concept\ncreated: 2026-03-01\n---\n",
+            "05 concepts/fence.md": "---\ntype: concept\nnote: a---\ntags: [method]\n---\nbody\n---\n",
+            ".claude/skills/x/SKILL.md": "---\nname: x\nmetadata:\n  tags:\n    - nested\n---\n",
+            "raw/bom.md": "\ufeff---\ntype: raw\n---\n",
+        }
+        for rel, text in notes.items():
+            f = self.m.VAULT / rel
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(text, encoding="utf-8")
+
+    def test_double_quoted_scalars_are_unescaped(self):
+        d = self.m.parse_frontmatter((self.m.VAULT / "05 concepts/quoted.md").read_text())
+        self.assertEqual(d["description"], 'Say "hi"\nthen go')
+        self.assertEqual(d["tags"], ["method"])
+
+    def test_explicit_date_field_does_not_fall_back(self):
+        out = self.m.tool_kb_find({"since": "2026-03-01", "date_field": "created"})
+        self.assertIn("created.md", out)
+        self.assertNotIn("no-created.md", out)
+        self.assertIn("no-created.md", self.m.tool_kb_find({"since": "2026-03-01"}))
+
+    def test_block_ends_at_a_line_that_is_exactly_dashes(self):
+        d = self.m.parse_frontmatter((self.m.VAULT / "05 concepts/fence.md").read_text())
+        self.assertEqual(d["note"], "a---")
+        self.assertEqual(d["tags"], ["method"])
+
+    def test_nested_list_items_do_not_attach_to_top_level_keys(self):
+        d = self.m.parse_frontmatter((self.m.VAULT / ".claude/skills/x/SKILL.md").read_text())
+        self.assertNotIn("nested", d.get("metadata", []))
+        self.assertNotIn("tags", d)
+
+    def test_leading_bom_is_ignored(self):
+        self.assertIn("raw/bom.md", self.m.tool_kb_find({"type": "raw"}))
+
+    def test_unicode_escapes_are_decoded(self):
+        self.assertEqual(self.m._scalar('"M\\u00fcller"'), "M\u00fcller")
+
+    def test_malformed_dates_are_rejected(self):
+        for bad in ("2026-3-1", "20260301", "March"):
+            with self.assertRaises(ValueError):
+                self.m.tool_kb_find({"since": bad})
 
 
 if __name__ == "__main__":

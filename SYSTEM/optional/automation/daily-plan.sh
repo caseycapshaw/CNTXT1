@@ -94,7 +94,13 @@ Do the following, then WRITE the result to exactly this path: $note
    LIVE QUERY (step 3), and copying would duplicate tasks in the Actions dashboard.
 2. Skim $VAULT/index.md for the current 05 concepts/work to anchor the day.
 3. Write the note with EXACTLY these sections (skip "From the inbox" entirely if
-   the email list above is "(no emails fetched)" or contains nothing noteworthy):
+   the email list above is "(no emails fetched)" or contains nothing noteworthy),
+   opening with this frontmatter block, unindented, as the file's first lines
+   (SYSTEM/SCHEMA.md § Frontmatter (v2)):
+---
+type: daily
+date: $today
+---
    # $today — Daily plan
    ## Schedule
    (today's events as a clean time-ordered list, from the calendar above)
@@ -157,6 +163,14 @@ for n in $(seq 1 "$attempts"); do
   [ "$n" -lt "$attempts" ] && { echo "retrying in ${delay}s…"; sleep "$delay"; }
 done
 
+# 4b) Frontmatter v2 is deterministic, not left to the model: if the note it
+#     wrote doesn't open with a `---` block, prepend the daily block.
+if [ -f "$note" ] && [ "$(LC_ALL=C sed -n '1s/^\xEF\xBB\xBF//;1p' "$note" | head -c 3)" != "---" ]; then
+  fm_tmp="$(mktemp)"
+  { printf -- '---\ntype: daily\ndate: %s\n---\n' "$today"; cat "$note"; } > "$fm_tmp" && cat "$fm_tmp" > "$note"; rm -f "$fm_tmp"  # cat keeps the note's own mode (mktemp is 0600)
+  echo "Prepended the v2 daily frontmatter block to $note."
+fi
+
 # 5) Log the run (only if the note was actually written); else write a retry stub.
 # Log through SYSTEM/bin/log-line (SCHEMA § One log writer): on a multi-machine
 # vault, off the writer host the line goes to this host's sidecar, never log.md.
@@ -174,6 +188,10 @@ if [ -f "$note" ]; then
   echo "Wrote $note and logged it."
 else
   cat > "$note" <<STUB
+---
+type: daily
+date: $today
+---
 # $today — Daily plan  ⚠️ auto-generation incomplete
 
 > The 8am job reached your calendar but couldn't reach the API (likely VPN/network

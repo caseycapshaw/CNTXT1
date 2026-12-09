@@ -285,7 +285,12 @@ def dest_path(vault, date_str, slug):
 def build_body(date_str, title, data, image_rel=None):
     source = data.get("source") or "capture-api"
     kind = data.get("kind") or ("photo" if image_rel else ("url" if data.get("url") else "note"))
-    lines = [f"# {date_str} — {title}", "", f"> Source: capture-api ({source}), kind={kind}.", ""]
+    # Frontmatter v2 raw block (SYSTEM/SCHEMA.md § Frontmatter (v2)).
+    fm = ["---", "type: raw", f"captured: {date_str}", f"via: {json.dumps(f'capture-api ({source})')}"]
+    if data.get("url"):
+        fm.append(f"source: {json.dumps(data['url'])}")
+    fm += [f"description: {json.dumps(title, ensure_ascii=False)}", "---", ""]
+    lines = fm + [f"# {date_str} — {title}", "", f"> Source: capture-api ({source}), kind={kind}.", ""]
     if data.get("url"):
         lines += [f"URL: {data['url']}", ""]
     text = (data.get("text") or "").strip()

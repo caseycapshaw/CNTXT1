@@ -1,15 +1,21 @@
 """Instance-local schema layer. Re-exports the shared base classes unchanged
 (a downstream repo would subclass instead, e.g. to add a required `owner`
-field), and defines the classes that are a local decision rather than part of
-the shared schema (AgentFrontmatter).
+field or a type for its own pipeline folder), and defines the classes that are
+a local decision rather than part of the shared schema (AgentFrontmatter).
+
+The split: base_models.py is the framework — every type the kit's folders
+define, frontmatter v2 included — and is pulled downstream unmodified. This
+file is where an instance adds or tightens; validate_frontmatter.py imports
+only from here.
 """
 
 from typing import Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 from SYSTEM.schemas.base_models import (
-    AreaFrontmatter, CheckFrontmatter, ConceptFrontmatter, DoFrontmatter,
-    FormatFrontmatter, GoalFrontmatter, HorizonFrontmatter, OrgFrontmatter,
-    PersonFrontmatter, ProjectFrontmatter, RuleFrontmatter,
+    AreaFrontmatter, CheckFrontmatter, ConceptFrontmatter, DailyFrontmatter,
+    DoFrontmatter, FormatFrontmatter, GoalFrontmatter, HorizonFrontmatter,
+    NoteFrontmatter, OrgFrontmatter, PersonFrontmatter, ProjectFrontmatter,
+    RawFrontmatter, RelationsMixin, RuleFrontmatter, TrailFrontmatter,
     _validate_iso_date,
 )
 
@@ -46,12 +52,17 @@ __all__ = [
     "AreaFrontmatter",
     "CheckFrontmatter",
     "ConceptFrontmatter",
+    "DailyFrontmatter",
     "DoFrontmatter",
     "FormatFrontmatter",
     "GoalFrontmatter",
     "HorizonFrontmatter",
+    "NoteFrontmatter",
     "OrgFrontmatter",
     "PersonFrontmatter",
     "ProjectFrontmatter",
+    "RawFrontmatter",
+    "RelationsMixin",
     "RuleFrontmatter",
+    "TrailFrontmatter",
 ]
