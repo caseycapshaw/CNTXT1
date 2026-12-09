@@ -8,7 +8,7 @@ inbound ports**:
 | Service | Door | Who uses it | Edge auth | App-level auth |
 | :-- | :-- | :-- | :-- | :-- |
 | [`capture-api/`](capture-api/README.md) | `POST https://capture.<domain>/capture` writes a new note to `raw/` | an iOS Shortcut (share sheet / dictation), scripts | Cloudflare Access **service token** | re-verifies the Access JWT (RS256, `iss`, `aud`); or a static bearer token for LAN/VPN clients |
-| [`mcp-remote/`](mcp-remote/README.md) | `https://mcp.<domain>/mcp` — the KB's six MCP tools (`kb_index`, `kb_read`, `kb_search`, `kb_find`, `kb_actions`, `kb_capture`) as a claude.ai custom connector | claude.ai (web/mobile) | Cloudflare Access on **`/authorize` only** (email OTP) | its own embedded single-user OAuth 2.1 server (DCR + PKCE, rotating refresh tokens) |
+| [`mcp-remote/`](mcp-remote/README.md) | `https://mcp.<domain>/mcp` — the KB's seven MCP tools (`kb_index`, `kb_read`, `kb_search`, `kb_find`, `kb_actions`, `kb_capture`, `kb_task_request`) as a claude.ai custom connector | claude.ai (web/mobile) | Cloudflare Access on **`/authorize` only** (email OTP) | its own embedded single-user OAuth 2.1 server (DCR + PKCE, rotating refresh tokens) |
 
 Both bind `127.0.0.1` only, verify Cloudflare's JWT themselves (defence in depth: a
 misconfigured edge policy still can't reach the vault), keep an audit log with no

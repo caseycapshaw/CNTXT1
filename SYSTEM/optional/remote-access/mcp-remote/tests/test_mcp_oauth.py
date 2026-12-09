@@ -293,7 +293,8 @@ class TestFullOAuthFlow(MCPServerTestCase):
         reply = json.loads(body)
         tool_names = {t["name"] for t in reply["result"]["tools"]}
         self.assertEqual(
-            tool_names, {"kb_index", "kb_read", "kb_search", "kb_find", "kb_actions", "kb_capture"}
+            tool_names,
+            {"kb_index", "kb_read", "kb_search", "kb_find", "kb_actions", "kb_capture", "kb_task_request"},
         )
         # kb_lookup is local-only: not listed and not callable through this add-on.
         self.assertNotIn("kb_lookup", tool_names)
