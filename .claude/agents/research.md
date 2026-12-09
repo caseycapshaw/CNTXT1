@@ -10,7 +10,7 @@ metadata:
   version: "1.1"
   color: cyan
   status: active
-  tags: [agent, kb-meta, research]
+  tags: [agents, kb-meta, research]
   updated: 2026-09-28
 ---
 

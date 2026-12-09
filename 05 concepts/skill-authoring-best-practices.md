@@ -1,9 +1,9 @@
 ---
 type: concept
 description: The checkable rules for writing Agent Skills (SKILL.md + reference files), from Anthropic's skill-authoring best practices — the compliance standard for this KB's `.claude/skills/`.
+created: 2026-12-08
 updated: 2026-12-08
-status: current
-tags: [concept, method, skills]
+tags: [method, skills]
 ---
 
 # Concept — Skill authoring best practices

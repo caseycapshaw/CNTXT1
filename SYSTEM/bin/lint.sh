@@ -222,6 +222,13 @@ if command -v uv >/dev/null 2>&1; then
   else
     bad "frontmatter schema validation failed (see errors above)"
   fi
+  # Frontmatter v2 coverage: every .md in the content roots carries valid
+  # frontmatter for its location, and every tag is in SYSTEM/tags.md.
+  cov=$(uv run python SYSTEM/bin/validate_frontmatter.py --coverage --summary 2>/dev/null)
+  case "$cov" in
+    "coverage: 0 issues in 0 files; 0 unknown tags") ok "frontmatter coverage complete (every in-scope .md, registry tags only)" ;;
+    *) bad "${cov:-frontmatter coverage check crashed} — run uv run python SYSTEM/bin/validate_frontmatter.py --coverage for the list" ;;
+  esac
 else
   printf 'WARN  uv not installed — skipping Pydantic frontmatter validation (install: brew install uv)\n'
 fi

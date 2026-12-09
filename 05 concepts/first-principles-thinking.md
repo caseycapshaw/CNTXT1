@@ -1,9 +1,9 @@
 ---
 type: concept
 description: First-principles thinking and the DARE framework (Decompose, Audit, Recombine, Experiment) — reasoning from essentials instead of inherited assumptions, with AIM-structured prompts that force an AI off the conventional-wisdom average.
+created: 2026-09-28
 updated: 2026-09-28
-status: current
-tags: [concept, thinking, ai]
+tags: [method, ai]
 ---
 
 # First-principles thinking (and the DARE framework)

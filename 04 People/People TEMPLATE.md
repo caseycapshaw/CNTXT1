@@ -1,5 +1,7 @@
 ---
 type: person
+description: <one stable sentence — who they are to {{NAME}}>
+created: YYYY-MM-DD
 status: active            # active | exec | dormant | departing | tbc
 org:                      # company / org / department
 team:
@@ -7,7 +9,7 @@ role:
 relation:                 # relationship to {{NAME}} — spouse · "brother-in-law — {{spouse}}'s brother" · friend · … (side of family in the value when it matters)
 reports-to:               # plain name (wikilink in the body)
 location:
-tags: [person]
+tags: []                  # from SYSTEM/tags.md (family · friend · service-provider …) — never `person`
 aliases: []               # nicknames / short forms so [[alias]] resolves
 ---
 
@@ -49,12 +51,14 @@ CONVENTIONS (delete in real notes)
   convention, this frontmatter (SCHEMA § Relations frontmatter):
       ---
       type: org
+      description: <one stable sentence — what they do for the household>
+      created: YYYY-MM-DD
       status: active          # active | dormant
       org: {Company name}
       role: {what they do for you — plumber, CPA, dentist …}
       location:
       found-by: "[[Full Name]]"   # who brought the relationship into the household
-      tags: [org]
+      tags: [service-provider]   # SYSTEM/tags.md — never `org`
       aliases: []
       ---
   Up-links only: an org never lists its clients; assets point at it via `serviced-by:`.

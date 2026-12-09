@@ -811,7 +811,7 @@ def write_digest(work_dir: Path, run_result: dict, display_vault: Optional[Path]
     today = dt.date.today().isoformat()
     note = daily_dir / f"{today}.md"
     if not note.exists():
-        note.write_text(f"# {today} — Daily plan\n\n", encoding="utf-8")
+        note.write_text(f"---\ntype: daily\ndate: {today}\n---\n# {today} — Daily plan\n\n", encoding="utf-8")
     text = note.read_text(encoding="utf-8")
 
     out_lines = []

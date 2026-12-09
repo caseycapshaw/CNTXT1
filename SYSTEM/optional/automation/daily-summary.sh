@@ -258,7 +258,7 @@ fi
 # ---------------------------------------------------------------------------
 if [ ! -f "$note" ]; then
   # No 8am note (e.g. a missed run). Create a minimal one to host the summary.
-  { echo "# $today — Daily plan"; echo; } > "$note"
+  { printf -- '---\ntype: daily\ndate: %s\n---\n' "$today"; echo "# $today — Daily plan"; echo; } > "$note"
   echo "No daily note existed; created a minimal one."
 fi
 
@@ -268,7 +268,7 @@ awk -v s="$START" -v e="$END" '
   END{ while(n>0 && buf[n-1] ~ /^[[:space:]]*$/) n--; for(i=0;i<n;i++) print buf[i] }
 ' "$note" > "$tmp"
 { printf '\n'; printf '%s\n' "$block"; } >> "$tmp"
-mv "$tmp" "$note"
+cat "$tmp" > "$note"; rm -f "$tmp"  # cat keeps the note's own mode (mktemp is 0600)
 
 # ---------------------------------------------------------------------------
 # 6) Log the run (verdict parsed from the block).

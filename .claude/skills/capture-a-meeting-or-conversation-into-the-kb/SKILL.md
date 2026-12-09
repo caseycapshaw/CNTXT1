@@ -10,7 +10,7 @@ metadata:
   tools: ["Write", "Edit", "Read"]
   owner: "{{NAME}}"
   status: active
-  version: "1.0"
+  version: "1.1"
   tags: [do, kb-meta]
   aliases: ["Capture a meeting or conversation into the KB", "capture-a-meeting-or-conversation-into-the-kb"]
   summary: Turns a meeting, conversation, or document into a dated raw/ capture compiled into 05 concepts/.
@@ -27,7 +27,7 @@ After any meeting, reading session, or conversation where you learned something 
 
 ## Steps
 1. **Triage.** If the raw content is already at the vault root (inbox), you're ready. If it's in notes or memory, draft it now.
-2. **Raw capture.** Move or write the content to `raw/YYYY-MM-DD-topic.md` (today's date; topic = one or two descriptive words). Add a one-line provenance header at the top: `_Source: <meeting name / conversation / document>, YYYY-MM-DD._`
+2. **Raw capture.** Move or write the content to `raw/YYYY-MM-DD-topic.md` (today's date; topic = one or two descriptive words). Open it with the raw frontmatter block ([[SCHEMA]] § Frontmatter (v2): `type: raw`, `captured:`, `via:`, `source:`, `description:`), then a one-line provenance header: `_Source: <meeting name / conversation / document>, YYYY-MM-DD._`
 3. **Quote-anchor gate (before compiling — code, not vibes).** Every commitment, decision, or claim you extract from a transcript or meeting notes must carry a **verbatim quote** that literally appears in the source. Verify each anchor mechanically — `grep -F` the quote against the raw capture (normalize only whitespace and curly/straight quotes, identically on both sides). **No anchor, no proposal** — an extraction that can't be anchored is dropped, and the drop is noted in the raw capture. Tune asymmetrically: recall-tuned for *{{NAME}}'s own* commitments (missing one costs them), precision-tuned for what *others* owe them (a fabricated waiting-for pollutes the KB; self-plan narration by the other party never qualifies). Skip this step when the source is already a compiled document, not a transcript.
 4. **Compile.** Extract the durable facts into the right concept article(s) in `05 concepts/`. Ask: which concept does this fact belong to? If no concept exists yet, create one.
    - Wikilink liberally: `[[person]]`, `[[concept]]`, `[[workstream]]`.
@@ -43,7 +43,7 @@ After any meeting, reading session, or conversation where you learned something 
 - A fact in a concept must be traceable to a raw note. If you're writing something you just know, create a raw stub first.
 
 ## Done when
-- [ ] Raw note exists in `raw/YYYY-MM-DD-topic.md` with a provenance header.
+- [ ] Raw note exists in `raw/YYYY-MM-DD-topic.md` with the raw frontmatter block and a provenance header.
 - [ ] Durable facts compiled into one or more `05 concepts/` articles.
 - [ ] New/updated concepts listed in `index.md`.
 - [ ] One-line entry in `SYSTEM/log.md`.

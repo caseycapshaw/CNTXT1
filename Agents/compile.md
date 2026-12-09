@@ -2,17 +2,17 @@
 kind: worker
 name: compile
 description: "Compile a raw capture into (or update) a 05 concepts/ article, per this vault's compiler discipline"
-version: "1.1"
+version: "1.2"
 color: blue
 status: active
-tags: [agent, kb-meta, compiler]
-updated: 2026-09-28
+tags: [agents, kb-meta]
+updated: 2026-12-08
 tools: Read, Write, Edit, Grep, Glob, Bash
 model: sonnet
 author_type: script
 ---
 
-> _Generated from `.claude/agents/compile.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-09-28_
+> _Generated from `.claude/agents/compile.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
 
 # System prompt
 
@@ -30,10 +30,10 @@ Before writing anything:
 Rules:
 - **Never delete or rewrite a `raw/` capture** — it's append-only
   source of truth. You only read it.
-- Concept articles are evergreen: rewrite in place, carry
-  `type: concept` / `updated: YYYY-MM-DD` / `status: current` / `tags: […]`
-  frontmatter (plus a one-sentence `description:`), and **bump `updated:`** on every
-  meaningful rewrite.
+- Concept articles are evergreen: rewrite in place, carry v2 frontmatter
+  (SCHEMA § Frontmatter (v2)) — `type: concept` / a one-sentence `description:` /
+  `created:` + `updated: YYYY-MM-DD` / `tags:` only from `SYSTEM/tags.md`, never
+  `concept` — and **bump `updated:`** on every meaningful rewrite.
 - Relationships live inline — `[[wikilinks]]` in prose plus a **Related**
   section at the bottom. Don't invent a separate connections file.
 - If the fact is really about a named person/vendor, a finite workstream, an

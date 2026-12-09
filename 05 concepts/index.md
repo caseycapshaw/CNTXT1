@@ -8,11 +8,11 @@ _Generated: 2026-12-08 by SYSTEM/bin/build_directory_indexes.py.
 
 | Note | Description | Updated | Status | Tags |
 | :-- | :-- | :-- | :-- | :-- |
-| [[contacts]] | The People index — the who-for-what map and grouped tables over the 04 People/... | 2026-08-13 | current | concept, index |
-| [[first-principles-thinking]] | First-principles thinking and the DARE framework (Decompose, Audit, Recombine,... | 2026-09-28 | current | concept, thinking, ai |
-| [[gtd]] | David Allen's Getting Things Done — the five-step workflow, the six Horizons of... | 2026-09-28 | current | concept, method |
-| [[karpathy-method]] | The LLM-maintained wiki architecture this KB is built on — raw→compile→index→li... | 2026-09-28 | current | concept, method |
-| [[open-knowledge-format]] | Google's OKF v0.1 — the open interchange standard for Karpathy-style LLM wikis,... | 2026-07-13 | current | concept, method |
-| [[skill-authoring-best-practices]] | The checkable rules for writing Agent Skills (SKILL.md + reference files), from... | 2026-12-08 | current | concept, method, skills |
-| [[skills]] | The skills index — the how-do-I-X map and grouped tables over the Skills/ folde... | 2026-08-20 | current | concept, index |
+| [[contacts]] | The People index — the who-for-what map and grouped tables over the 04 People/... | 2026-08-13 |  | kb-meta |
+| [[first-principles-thinking]] | First-principles thinking and the DARE framework (Decompose, Audit, Recombine,... | 2026-09-28 |  | method, ai |
+| [[gtd]] | David Allen's Getting Things Done — the five-step workflow, the six Horizons of... | 2026-09-28 |  | method |
+| [[karpathy-method]] | The LLM-maintained wiki architecture this KB is built on — raw→compile→index→li... | 2026-09-28 |  | method |
+| [[open-knowledge-format]] | Google's OKF v0.1 — the open interchange standard for Karpathy-style LLM wikis,... | 2026-07-13 |  | method |
+| [[skill-authoring-best-practices]] | The checkable rules for writing Agent Skills (SKILL.md + reference files), from... | 2026-12-08 |  | method, skills |
+| [[skills]] | The skills index — the how-do-I-X map and grouped tables over the Skills/ folde... | 2026-08-20 |  | kb-meta, skills |
 <!-- dir-index:auto:end -->

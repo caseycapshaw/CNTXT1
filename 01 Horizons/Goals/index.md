@@ -2,12 +2,11 @@
 type: horizon
 level: H3
 description: 1–2 year outcomes — the door to the goal notes in 01 Horizons/Goals/.
-status: current
+created: 2026-01-01
 updated: 2026-01-01
 review: quarterly
 reviewed: 2026-01-01
 aliases: [goals]
-tags: [horizon, goals]
 ---
 
 # Horizons — Goals (H3, 1–2 years)
@@ -26,7 +25,7 @@ not carry their own `review:`.
 
 <!-- generated -->
 
-_Generated: 2026-09-28 by build_horizon_serves.py — do not hand-edit below the marker._
+_Generated: 2026-12-08 by build_horizon_serves.py — do not hand-edit below the marker._
 
 ## Goals
 

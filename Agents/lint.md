@@ -5,14 +5,14 @@ description: "Run this KB's health check (SYSTEM/bin/lint.sh + judgment checks) 
 version: "1.1"
 color: yellow
 status: active
-tags: [agent, kb-meta, health-check]
+tags: [agents, kb-meta]
 updated: 2026-09-28
 tools: Read, Grep, Glob, Bash
 model: haiku
 author_type: script
 ---
 
-> _Generated from `.claude/agents/lint.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-09-28_
+> _Generated from `.claude/agents/lint.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
 
 # System prompt
 

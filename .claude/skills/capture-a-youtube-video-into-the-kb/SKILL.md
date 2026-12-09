@@ -10,7 +10,7 @@ metadata:
   tools: ["yt-dlp (brew)", "Read", "Write", "Edit"]
   owner: "{{NAME}}"
   status: active
-  version: "1.0"
+  version: "1.1"
   tags: [do, kb-meta]
   aliases: ["Capture a YouTube video into the KB", "yt capture", "capture-a-youtube-video-into-the-kb"]
   summary: Captures a YouTube video's metadata, description links, and transcript digest into raw/ and compiles it into the relevant concept(s)/person(s).
@@ -42,7 +42,8 @@ video is really about a person (interview, talk, creator worth tracking).
    cd "$(mktemp -d)" && yt-dlp --skip-download --write-auto-subs --sub-langs en --sub-format vtt -o "sub" "<URL>"
    ```
    Read the `.vtt`, and condense it: de-duplicate the rolling caption lines and keep the substance. Do **not** paste the raw VTT into the vault.
-5. **Raw capture → `raw/YYYY-MM-DD-<topic>.md`** with a provenance header:
+5. **Raw capture → `raw/YYYY-MM-DD-<topic>.md`**, opening with the raw frontmatter
+   block ([[SCHEMA]] § Frontmatter (v2); `source:` = the video URL), then a provenance header:
    video title, channel, upload date, duration, **the video URL**, a **Links
    (from description)** section, then the condensed transcript / key points.
 6. **Compile** per the requested target shape:

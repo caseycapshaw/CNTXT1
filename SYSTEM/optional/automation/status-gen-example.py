@@ -9,6 +9,11 @@ finance folder, a health folder, a project data lake) and schedule it
 (launchd/cron). Stdlib-only, idempotent, fails loud.
 
 The status file's shape:
+  ---                            <- frontmatter v2 (SYSTEM/SCHEMA.md): the file
+  type: raw                         lives under raw/, so it is a raw note; the
+  via: status-gen                   generator adds this block if it is missing
+  description: <one line>           and never rewrites one you wrote
+  ---
   # <title>                      <- hand territory
   | Check | Last done | Interval wks | Note |   <- hand-edited config table
   <!-- generated -->             <- everything below is rewritten each run
@@ -19,6 +24,8 @@ from datetime import date, timedelta
 DOMAIN_DIR = os.path.expanduser("{{VAULT}}/raw/{{domain}}")
 STATUS = os.path.join(DOMAIN_DIR, "status.md")
 MARKER = "<!-- generated -->"
+FRONTMATTER = ("---\ntype: raw\nvia: status-gen\n"
+               "description: \"Generated {{domain}} status dashboard: rechecks and feed freshness.\"\n---\n")
 DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 # feed name -> (file, section anchor to search for dates or None=whole file,
@@ -51,6 +58,8 @@ def section(text, anchor):
 def main():
     today = date.today()
     config = read(STATUS).split(MARKER)[0]
+    if not config.lstrip("\ufeff").startswith("---"):
+        config = FRONTMATTER + config  # keep coverage (lint check 9) green
 
     # --- Rechecks from the hand-edited config table
     recheck_rows = []

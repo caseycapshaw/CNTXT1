@@ -2,11 +2,11 @@
 type: horizon
 level: H5
 description: Purpose and principles — the why behind the vision, goals, areas, and projects.
-status: current
+created: 2026-01-01
 updated: 2026-01-01
 review: yearly
 reviewed: 2026-01-01
-tags: [horizon, purpose]
+tags: [purpose]
 ---
 
 # Horizons — Purpose & Principles (H5)
@@ -28,7 +28,7 @@ _(The few rules you want your decisions to survive.)_
 
 <!-- generated -->
 
-_Generated: 2026-09-28 by build_horizon_serves.py — do not hand-edit below the marker._
+_Generated: 2026-12-08 by build_horizon_serves.py — do not hand-edit below the marker._
 
 ## Serving this horizon
 

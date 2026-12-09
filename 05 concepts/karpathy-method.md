@@ -1,9 +1,9 @@
 ---
 type: concept
 description: The LLM-maintained wiki architecture this KB is built on — raw→compile→index→lint, replacing RAG at personal scale.
+created: 2026-06-30
 updated: 2026-09-28
-status: current
-tags: [concept, method]
+tags: [method]
 ---
 
 # Concept — The Karpathy Method (LLM Knowledge Base / "LLM Wiki")

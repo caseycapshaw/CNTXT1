@@ -10,7 +10,7 @@ metadata:
   version: "1.1"
   color: yellow
   status: active
-  tags: [agent, kb-meta, health-check]
+  tags: [agents, kb-meta]
   updated: 2026-09-28
 ---
 

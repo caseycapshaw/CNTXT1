@@ -1,3 +1,9 @@
+---
+type: raw
+captured: 2026-01-01
+via: kb-starter example
+description: "Example capture showing what a raw note looks like."
+---
 # Example capture — what a raw note looks like
 
 > ⚠️ **This is an EXAMPLE file.** It exists to show the format. Delete it once
@@ -6,8 +12,10 @@
 _Source: kb-starter example, 2026-01-01._
 
 Raw notes live in `raw/`, are named `YYYY-MM-DD-topic.md`, and are **append-only**
-— never rewritten or deleted. They start with a one-line provenance header (where
-the material came from) so every compiled fact can be traced back. This is the
+— never rewritten or deleted. They open with the standard raw frontmatter block
+(`type: raw`, `captured:`, `via:`, optional `source:` and `description:` — see
+`SYSTEM/SCHEMA.md` § Frontmatter (v2)) and a one-line provenance header (where the
+material came from) so every compiled fact can be traced back. This is the
 "source code" the LLM compiles into `05 concepts/`.
 
 ## What goes here

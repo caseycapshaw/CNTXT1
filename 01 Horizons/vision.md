@@ -2,11 +2,11 @@
 type: horizon
 level: H4
 description: 3–5 year picture — what work, family, health, and place look like if the goals land.
-status: current
+created: 2026-01-01
 updated: 2026-01-01
 review: yearly
 reviewed: 2026-01-01
-tags: [horizon, vision]
+tags: [vision]
 ---
 
 # Horizons — Vision (H4, 3–5 years)
@@ -24,7 +24,7 @@ _(Write it in the present tense, concretely — a typical week, not a slogan.)_
 
 <!-- generated -->
 
-_Generated: 2026-09-28 by build_horizon_serves.py — do not hand-edit below the marker._
+_Generated: 2026-12-08 by build_horizon_serves.py — do not hand-edit below the marker._
 
 ## Serving this horizon
 

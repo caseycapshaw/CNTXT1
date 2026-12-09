@@ -2,11 +2,15 @@
 type: project
 description: <one-line summary of the project — single-sources the index one-liner>
 status: active        # pending | active | paused | done   (pending = Someday/Maybe: opened, waiting on a trigger)
+created: YYYY-MM-DD
 started: YYYY-MM-DD
+due: YYYY-MM-DD       # optional — delete if there is no deadline
+completed:            # set when status: done
 updated: YYYY-MM-DD   # bump on every meaningful rewrite (same rule as concepts)
 area: "[[<area-slug>]]"   # REQUIRED up-link — the 02 Areas/ note this project serves
 serves: "[[<goal-slug>]]"  # optional — a type: goal note (does not replace area:)
-tags: [project, <domain>]
+people: []           # optional — "[[Full Name]]" of everyone involved
+tags: [<domain>]      # from SYSTEM/tags.md — never `project`
 ---
 
 # Project — {Title}

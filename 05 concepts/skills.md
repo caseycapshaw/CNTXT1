@@ -1,9 +1,9 @@
 ---
 type: concept
 description: The skills index — the how-do-I-X map and grouped tables over the Skills/ folder.
+created: 2026-06-30
 updated: 2026-08-20
-status: current
-tags: [concept, index]
+tags: [kb-meta, skills]
 ---
 
 # Concept — Skills (skill index)

@@ -1,11 +1,11 @@
 ---
 type: goal
 description: <one stable sentence of the 1–2 year outcome>
-status: current
+created: YYYY-MM-DD
 updated: YYYY-MM-DD
 horizon: "[[goals]]"
 order: 1   # position in the H3 list (integer)
-tags: [goal, <domain>]
+tags: [<domain>]      # from SYSTEM/tags.md — never `goal`
 ---
 
 # Goal — {Title}

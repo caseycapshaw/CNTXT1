@@ -5,14 +5,14 @@ description: "Investigate one bounded question/topic for a lead agent, returning
 version: "1.1"
 color: cyan
 status: active
-tags: [agent, kb-meta, research]
+tags: [agents, kb-meta, research]
 updated: 2026-09-28
 tools: Read, Grep, Glob, WebSearch, WebFetch, Write
 model: haiku
 author_type: script
 ---
 
-> _Generated from `.claude/agents/research.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-09-28_
+> _Generated from `.claude/agents/research.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
 
 # System prompt
 

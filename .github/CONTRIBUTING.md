@@ -40,7 +40,8 @@ Generic improvements to the method or its machinery:
    uv run python SYSTEM/bin/build_skills_indexes.py
    ```
 4. New/changed frontmatter must validate against the Pydantic schemas in
-   `SYSTEM/schemas/` (`uv run python SYSTEM/bin/validate_frontmatter.py`).
+   `SYSTEM/schemas/` (`uv run python SYSTEM/bin/validate_frontmatter.py`, and
+   `--coverage` for every note in the content roots, tags from `SYSTEM/tags.md`).
 5. Review the staged diff against the *Review checklist* below (or have an
    agent with no other context do it) and fix anything short of PASS.
 
@@ -90,8 +91,8 @@ content separation* first. Then check the diff for, in priority order:
 2. **Schema consistency:** the change conforms to `SYSTEM/SCHEMA.md`. Skills
    are edited in canonical `.claude/skills/<slug>/SKILL.md` with
    `owner: {{NAME}}`, their `Skills/<TYPE>/` mirror regenerated and indexed
-   in `05 concepts/skills.md`; concepts carry frontmatter
-   (type/description/updated/status/tags); projects carry an `area:` up-link,
+   in `05 concepts/skills.md`; notes carry v2 frontmatter
+   (SCHEMA § Frontmatter (v2): type/description/created/updated, registry tags only); projects carry an `area:` up-link,
    areas a review cadence; the link map is regenerated when link targets
    change; `index.md` stays a pure map (no change history); the root gains no
    new permanent files; wikilinks resolve; dates are `YYYY-MM-DD`.
