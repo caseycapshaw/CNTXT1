@@ -1,9 +1,15 @@
+> <picture>
+>   <source media="(prefers-color-scheme: dark)" srcset="brand/lockup-horizontal-on-dark.svg">
+>   <img src="brand/lockup-horizontal.svg" alt="CNTXT1" width="320">
+> </picture>
+>
 > **CNTXT1 is a starter kit for a personal knowledge base that an AI agent keeps for you.**
 > You drop in notes, transcripts and files; Claude Code files them, compiles them into linked,
 > evergreen pages and checks its own work, all as plain markdown you read in Obsidian. Your
 > content stays on your machine and out of this public repo. MIT licensed.
 >
-> **Start:** clone the repo, open it in Claude Code and say `follow setup.md` (about 15 minutes).
+> **Start:** read [What it uses](#what-it-uses), clone the repo, open it in Claude Code and say
+> `follow setup.md` (about 15 minutes).
 >
 > *This page is the kit's template for your own hub: setup fills the `{{placeholders}}` below and
 > removes this banner.*
@@ -21,6 +27,68 @@ A **memory-first** knowledge base for {{DOMAIN}}. Durable facts compiled into
 
 ---
 
+## What it uses
+
+Everything this KB can use, and why. Setup explains each one and asks before it installs
+anything; say no to any optional one and the rest still works. When something needs a tool
+you skipped, the agent tells you and stops instead of installing it.
+
+**Required**, for the core loop (capture, compile, lint):
+
+- **[Claude Code](https://claude.com/claude-code)**: the agent that maintains the KB. Needs a
+  Claude plan or an API key. You install it yourself.
+- **git**: version history for the KB. Usually already installed (on macOS it comes with the
+  Xcode command-line tools).
+- **Python 3.11 or newer, as `python3`**: most of the kit's scripts (parts of lint, the log and task
+  tools, the session hooks) run on it directly. macOS ships 3.9, which is too old; on macOS
+  install a newer one (`brew install python`).
+- **[uv](https://docs.astral.sh/uv/)**: runs the scripts that need libraries (frontmatter checks,
+  the index builders, the skill mirrors). It installs those three libraries (`pydantic`, `pydantic-yaml`, `pyyaml`)
+  into a local `.venv`, never system-wide.
+- **[jq](https://jqlang.org)**: a small JSON tool. The session loader hook, which is switched on
+  by default, needs it to hand each session its map of the KB.
+
+**Recommended**: setup offers each one.
+
+- **[Obsidian](https://obsidian.md)** (free): how you read the KB: links, backlinks, graph. Any
+  editor works, but the views below need Obsidian.
+  - **Tasks** plugin: turns `Actions.md` into a live to-do list. Not needed if your tasks live
+    in a task app (below).
+  - **Dataview** plugin: lists each area's projects on the area page.
+- **[ripgrep](https://github.com/BurntSushi/ripgrep)** (`rg`): fast text search. The agent
+  prefers it over `grep`, and the optional nightly gardener uses it.
+- **[Homebrew](https://brew.sh)** (macOS): how setup installs the command-line tools above. Setup
+  offers it first; without it, you install each tool from its own link.
+
+**Optional**: each one is offered only when you turn on the feature that needs it.
+
+- **Excalidraw** Obsidian plugin: to view and edit the diagrams the Excalidraw skill makes.
+- **A task app** (for example OmniFocus): keep tasks there instead of as `#action` lines
+  (`SYSTEM/task-source.conf`).
+- **[yt-dlp](https://github.com/yt-dlp/yt-dlp)**: fetches a video's details and transcript for
+  the YouTube capture skill.
+- **[cmux](https://cmux.dev)**: a terminal with workspaces and panes, for the skills that hand a
+  project to its own agent workspace.
+- **[gws](https://github.com/googleworkspace/cli)** (Google Workspace CLI) and **gcloud**: your
+  calendar, and optionally a Gmail digest, in the daily plan. Read-only.
+- **Claude Desktop**: chat with your KB through the local MCP server (`SYSTEM/bin/kb-mcp-server.py`).
+- **Scheduled jobs** (macOS): the daily plan and evening summary run on launchd, which is built
+  in (the kit ships the plists), and need headless `claude -p` working. On Linux the scripts
+  port, but you write your own cron or systemd entries.
+- **Cloud core** (advanced, `SYSTEM/optional/`): keeps the KB running while your laptop sleeps.
+  It needs an always-on Linux VM; depending on the add-ons you choose, it also uses [restic](https://restic.net) and an S3-compatible bucket for
+  backups, [healthchecks.io](https://healthchecks.io) and [ntfy](https://ntfy.sh) for missed-job
+  and failure alerts, [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)
+  for phone capture and remote MCP, a private network for SSH (Tailscale, WireGuard…),
+  and a private git remote where your laptop and the VM meet (or a file sync you already use,
+  such as Syncthing). Each add-on's README says what it needs.
+
+**Only for changing the kit itself:** the [GitHub CLI](https://cli.github.com) (`gh`) for pull
+requests, and [shellcheck](https://www.shellcheck.net) if you edit the shell scripts (CI doesn't
+run it).
+
+---
+
 ## Setup flow (first time)
 
 This KB is **two tools working together**:
@@ -32,7 +100,7 @@ This KB is **two tools working together**:
 
 **Steps:**
 
-1. **Install the tools** — [Claude Code](https://claude.com/claude-code) (the agent), [Obsidian](https://obsidian.md) (free), and [uv](https://docs.astral.sh/uv/) (required: setup and the health check run the kit's Python scripts through it).
+1. **Install Claude Code** and read [What it uses](#what-it-uses). Setup checks for the other required tools (git, Python 3.11+, uv, jq) and asks before installing any.
 2. **Get the repo — two modes:**
    - **Clone mode (simplest):** `git clone` this design repo and use it directly. Your
      personal content lives in the numbered content folders (`00 daily/` … `05 concepts/`,
@@ -46,7 +114,7 @@ This KB is **two tools working together**:
      framework updates inward with the shipped skill `Pull Framework Updates from
      CNTXT1`. This is how the maintainer's own instance runs.
 3. **Bootstrap with Claude Code.** `cd` into the folder, run `claude`, and say **`follow setup.md`**. It interviews you (~10 min), fills the templated `{{placeholders}}`, and runs one full capture→compile loop so you see the method work once. *(Prefer to do it by hand? `setup.md` has a manual path.)*
-4. **Open it as an Obsidian vault.** Obsidian → *Open folder as vault* → pick your renamed folder. Then enable the **Tasks** community plugin (Settings → Community plugins → Browse → search **"Tasks"** → Install → Enable) — this is what makes `Actions.md` aggregate every `#action` into one live view. Without it, the `tasks` query blocks just render as code.
+4. **Open it as an Obsidian vault.** Obsidian → *Open folder as vault* → pick your renamed folder. Then enable the **Tasks** and **Dataview** community plugins (Settings → Community plugins → Browse → search → Install → Enable). Tasks makes `Actions.md` aggregate every `#action` into one live view; Dataview lists each area's projects. Without them, their query blocks just render as code.
 5. **Start the daily habit** (below): drop notes at the root, and periodically ask Claude to *"file the inbox"* and *"run the knowledge health check."*
 
 Full walkthrough — including the no-agent manual path and what you'll have when it's done — is in [`setup.md`](setup.md).

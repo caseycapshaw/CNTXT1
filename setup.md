@@ -15,12 +15,15 @@ script for *Claude*. The fastest path is to let Claude run it.
    the numbered content folders `00 daily/` … `05 concepts/`, plus `raw/` and `attachments/`,
    stays untracked — `git pull` brings framework updates), or copy the folder into your own private repo with this one as
    a fetch-only `upstream` (rename it however you like, e.g. `~/my-kb`).
-2. Install [uv](https://docs.astral.sh/uv/) if you don't have it (required: setup and the health check run the kit's Python scripts through it), then open the folder in **Claude Code** (`cd` into it, run `claude`).
+2. Read [What it uses](README.md#what-it-uses) in the README: every tool the KB can use, and why. Install
+   Claude Code yourself; setup checks for the other required tools (git, Python 3.11+, uv, jq) and asks before
+   installing anything. Then open the folder in **Claude Code** (`cd` into it, run `claude`).
 3. Say: **`follow setup.md`**
 
-Claude will interview you, fill in the templated files, run one full
-capture→compile loop so you see the method work once, walk you through setting
-up **Obsidian** (vault + Tasks plugin), and offer each **optional automation**
+Claude will check the tools it needs (asking before it installs any), interview you,
+fill in the templated files, run one full capture→compile loop so you see the method
+work once, walk you through setting up **Obsidian** (vault + Tasks and Dataview
+plugins), and offer each **optional automation**
 individually — you choose what runs on your machine. Takes ~15 minutes.
 
 > Prefer to do it by hand? Skip to **[Manual setup](#manual-setup)** at the bottom.
@@ -38,6 +41,33 @@ questions at once.
 - `SYSTEM/SCHEMA.md` — the schema (compiler analogy, data flow, conventions, health checks).
 - `AGENTS.md` — the cross-vendor project instructions (note the `{{placeholders}}` you'll fill; `CLAUDE.md` just imports it).
 - `05 concepts/karpathy-method.md` — why this design works (so you can explain it).
+
+### Phase 0 — Tools (explain before you install)
+
+The README's **What it uses** section is the list of every tool this KB can use. Work from it;
+don't restate it.
+
+1. **Homebrew first (macOS).** If `command -v brew` finds nothing, say what Homebrew is (the
+   macOS package manager setup uses for the command-line tools) and ask before installing it
+   from [brew.sh](https://brew.sh); the installer asks for their password, so they run it. If
+   they say no, give them each tool's own install link from the README instead. On Linux use
+   their package manager the same way.
+2. **Check the required tools one at a time**, so a missing one is obvious:
+   `for t in git python3 uv jq; do "$t" --version >/dev/null 2>&1 && echo "ok $t" || echo "MISSING $t"; done`
+   (running each one, not just finding it, catches the macOS stand-ins that only offer to
+   install the command-line tools), then `python3 -c 'import sys; print(sys.version_info >= (3, 11))'`
+   must print `True`. For
+   each one missing or too old, say what it is and why the KB needs it (one line, from the
+   README), then ask before installing just that one (with Homebrew, for example
+   `brew install jq`; Python is `brew install python`). If they'd rather install it
+   themselves, wait.
+3. Offer each recommended tool the same way: what it is, why, then yes or no. Obsidian and its
+   plugins are set up in Phase 4; ask about `rg` here.
+4. Don't offer the optional tools now. Each one comes up in the phase or skill that needs it,
+   with the same explain-then-ask.
+5. Never install anything without a yes. A no is a fine answer: record each one now with
+   `SYSTEM/bin/log-line "setup: skipped <tool>"`, so later sessions know not to offer it again
+   unasked.
 
 ### Phase 1 — Interview
 
@@ -102,13 +132,17 @@ asking what they see**:
    (free), or `brew install --cask obsidian` on macOS with Homebrew. Wait for them.
 2. **Open the vault.** Obsidian → *Open folder as vault* → pick this KB folder.
    If prompted about trust, they authored this vault — trusting it is fine.
-3. **Enable the Tasks plugin.** Settings → *Community plugins* → *Turn on
+3. **Enable the Tasks plugin** (skip it if they keep tasks in a task app, `source=external`
+   in `SYSTEM/task-source.conf`). Settings → *Community plugins* → *Turn on
    community plugins* → Browse → search **"Tasks"** (by Clare Macrae) →
    Install → Enable.
 4. **Verify.** Have them open `Actions.md`: the query blocks should render as a
    (possibly empty) live task list, **not** as fenced code. If they still see
    code fences, the plugin isn't enabled — revisit step 3.
-5. Optional niceties to mention, not push: pin `index.md` and `Actions.md` as
+5. **Offer the Dataview plugin** the same way (Browse → **"Dataview"** → Install → Enable):
+   it lists each area's projects on the area page. Without it those blocks show as code. Log
+   a no to either plugin the same way as in Phase 0.
+6. Optional niceties to mention, not push: pin `index.md` and `Actions.md` as
    tabs; try graph view once a few concepts exist.
 
 ### Phase 5 — Optional automation (ask per option — never install unprompted)
@@ -121,14 +155,15 @@ them is a fine answer (the core loop needs none of this). Full install detail:
 
 | # | Option | What it does | Requires |
 | :-- | :-- | :-- | :-- |
-| 1 | **Session loader** (already registered) | project SessionStart hook in `.claude/settings.json` emits the generated boot bundle (map + inbox + priorities + today's context; `SYSTEM/bin/build_boot_bundle.sh`) when you work in this vault | nothing external; **trust project hooks** when prompted (`/hooks` to inspect). Say no → disable from `/hooks` or `"disableAllHooks": true` |
+| 1 | **Session loader** (already registered) | project SessionStart hook in `.claude/settings.json` emits the generated boot bundle (map + inbox + priorities + today's context; `SYSTEM/bin/build_boot_bundle.sh`) when you work in this vault | `jq` (checked in Phase 0); **trust project hooks** when prompted (`/hooks` to inspect). Say no → disable from `/hooks` or `"disableAllHooks": true` |
 | 2 | **Google Calendar context** | today's events cached for the session loader + daily plan | `gws` CLI authenticated (see below) |
 | 3 | **8am daily plan** (launchd) | writes `00 daily/YYYY-MM-DD.md`: schedule + live `#action` query + priorities | headless `claude -p` working; calendar/Gmail optional |
 | 4 | **Gmail digest in the daily plan** | a grouped "From the inbox" section from the last 2 days of email (read-only) | `gws`; **privacy note: mail headers/snippets land in daily notes** — say this out loud |
 | 5 | **6pm summary + git snapshot** (launchd) | evening lint, "what we did today" recap, then a nightly commit (+push if a remote exists) | git repo; remote optional |
 | 6 | **Claude Desktop MCP server** | lets the Claude Desktop chat app read the vault (index/read/search/actions) and capture new facts to `raw/` — the "prioritize the KB" rule rides into every chat as server instructions | Claude Desktop + `python3` (stdlib only) |
 
-For whichever they accept:
+Log each option they turn down the same way as in Phase 0 (`setup: skipped <option>`). For
+whichever they accept:
 
 1. **Option 1 is already wired** — do not copy it to `~/.claude/hooks/` unless they want the loader *outside* this repo (then follow `SYSTEM/optional/automation/README.md` § User-global SessionStart). On first session, have them trust project hooks and confirm `/hooks` lists SessionStart + Stop.
 2. **`gws` first if 2 or 4 chosen:** `brew install googleworkspace-cli` — warn
@@ -247,11 +282,11 @@ Not required to start — see `SYSTEM/optional/automation/README.md` when you're
 
 If you'd rather not use the agent:
 
-1. Get the repo (clone it directly, or copy into your own private repo — see the easy-way step 1); open it in your editor.
+1. Install the required tools from [What it uses](README.md#what-it-uses) (git, Python 3.11+, uv, jq). Get the repo (clone it directly, or copy into your own private repo — see the easy-way step 1); open it in your editor.
 2. In `AGENTS.md`, `index.md`, and `README.md`, replace every `{{placeholder}}` with your details and delete the kit banner at the top of `README.md` (delete `{{REPORTS_TO}}` / `{{CONTEXT_SHORTCUTS}}` if unused).
 3. Delete `raw/2026-01-01-example-capture.md`. Keep `05 concepts/karpathy-method.md` and `05 concepts/gtd.md`.
 4. Write your first real capture in `raw/YYYY-MM-DD-topic.md`, compile a concept into `05 concepts/`, add both to `index.md`, and log a line with `SYSTEM/bin/log-line "<text>"`. Create a first area (`02 Areas/Area TEMPLATE.md`) and project (`03 Projects/Project TEMPLATE.md`) the same way.
-5. (Optional, for the `Actions.md` dashboard) install the Obsidian **Tasks** plugin and point Obsidian at the folder.
+5. (Optional) point Obsidian at the folder and install the **Tasks** plugin (the `Actions.md` dashboard) and **Dataview** (each area's project list).
 6. (Optional) adopt any of the automation pieces by hand — `SYSTEM/optional/automation/README.md` is the full walkthrough.
 
 The conventions you're following are all in `SYSTEM/SCHEMA.md`.

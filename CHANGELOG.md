@@ -3,6 +3,23 @@
 Notable framework changes to the CNTXT1 starter kit. Newest first. (Your instance's
 own history lives in its `SYSTEM/log.md`.)
 
+## 2026-12-09 — what it uses, and the logo on the README
+
+- **README § What it uses** lists every tool the KB can use, in three groups: required,
+  recommended and optional, plus what you need only to change the kit itself. Each entry
+  says what the tool is and why the KB uses it. Three required tools were missing from the install list:
+  git, `jq` (the session loader hook, on by default, needs it) and Python 3.11+ as `python3`
+  (most scripts call it directly; macOS ships 3.9).
+- **setup.md Phase 0** walks that list before anything else: it offers Homebrew on macOS,
+  checks the required tools one by one and explains each missing one before asking to
+  install it, and logs each tool the user turns down. Optional tools come up only
+  in the phase that needs them. Phase 4 now offers the Dataview plugin, which the area
+  template already used.
+- **AGENTS.md** gains one rule: never install a tool without saying what it is and why and
+  getting a yes. The YouTube capture skill now asks before installing `yt-dlp`.
+- The README's kit banner shows the CNTXT1 logo (the dark version on GitHub's dark theme);
+  setup removes the banner as before.
+
 ## 2026-12-09 — last robustness gaps in the project-folder mover
 
 Three of the four low findings left open by the review of the robustness fixes below,
