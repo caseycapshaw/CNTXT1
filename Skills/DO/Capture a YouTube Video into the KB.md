@@ -6,7 +6,7 @@ frequency: ad-hoc
 tools: ["yt-dlp (brew)", "Read", "Write", "Edit"]
 owner: "{{NAME}}"
 status: active
-version: "1.2"
+version: "1.3"
 tags: [do, kb-meta]
 aliases: ["Capture a YouTube video into the KB", "yt capture", "capture-a-youtube-video-into-the-kb"]
 summary: Captures a YouTube video's metadata, description links, and transcript digest into raw/ and compiles it into the relevant concept(s)/person(s).
@@ -30,7 +30,7 @@ video is really about a person (interview, talk, creator worth tracking).
 
 ## Steps
 
-1. **Verify tooling:** `which yt-dlp` — if missing, `brew install yt-dlp`.
+1. **Verify tooling:** `which yt-dlp`. If it's missing, say what it is (a tool that fetches a video's details and transcript) and ask before `brew install yt-dlp`.
 2. **Pull metadata + description** (stripping any `&t=` timestamp from the URL is unnecessary — yt-dlp handles it):
    ```sh
    yt-dlp --skip-download --print "%(title)s\n%(channel)s\n%(upload_date)s\n%(duration_string)s\n%(webpage_url)s\n---DESCRIPTION---\n%(description)s" "<URL>"
