@@ -3,6 +3,34 @@
 Notable framework changes to the CNTXT1 starter kit. Newest first. (Your instance's
 own history lives in its `SYSTEM/log.md`.)
 
+## 2026-12-09 — robustness fixes for the project-folder mover and the daily plan
+
+Small fixes left over from the review of the cleanup below. None of them lost data.
+
+- **`project_to_folder.py`:**
+  - An unreadable `<slug>/` folder beside a note is refused with an error instead of a
+    traceback.
+  - A folder the link scan can't list is skipped with a WARN, so links in it no longer go
+    stale silently.
+  - A moved note that vanishes mid-run is skipped with a WARN; the rest of the batch still
+    moves (exit 3).
+  - A `<slug>/<slug>.md` that appears after planning (say, a sync tool delivers a copy) is
+    no longer overwritten: the destination is re-checked right before each move, and that
+    note stays where it was (WARN, exit 3).
+  - Renames now all run before any link is rewritten, and links follow only the notes that
+    really moved: links to a note left behind keep working, and its own links follow the
+    notes that did move. A moved note edited between the rename and its link rewrite still
+    keeps the edit (WARN, exit 3).
+  - When a note is skipped this way, the vault is rescanned after the moves, so the WARNs
+    about links left stale (in `> [!human]` lines or append-only files) describe what really
+    moved, with the targets those links need now.
+  - `--all` together with a slug is refused (exit 2) instead of ignoring the slug.
+- **`automation/daily-plan.sh`:** the "task-source.conf has an error" warning shows only when
+  the conf fails to parse; any other `task_source.py` failure says the script failed to run.
+  A vault without `task_source.py` uses notes, as before, with no warning.
+  The retry stub says "open tasks" instead of "#actions", which was wrong with
+  `source=external`.
+
 ## 2026-12-09 — cleanup of the 2026-12-08/09 changes
 
 Small fixes found while reviewing the last five kit changes. No new features.
