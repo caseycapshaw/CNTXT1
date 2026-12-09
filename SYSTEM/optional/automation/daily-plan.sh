@@ -70,6 +70,43 @@ if command -v gws >/dev/null 2>&1; then
 fi
 [ -z "$digest" ] && digest="(no emails fetched)"
 
+# 3c) Task source (SYSTEM/task-source.conf): with source=external the tasks live
+#     in an outside app, so the Tasks-plugin query (which only reads notes) would
+#     show nothing; list the app's priority tasks instead, as plain bullets.
+ts="$VAULT/SYSTEM/bin/task_source.py"
+conf_note=""
+task_src="$(python3 "$ts" --vault "$VAULT" source 2>/dev/null)" || {
+  task_src=notes
+  [ -f "$VAULT/SYSTEM/task-source.conf" ] && conf_note="> ⚠️ SYSTEM/task-source.conf has an error — run SYSTEM/bin/task_source.py status"
+}
+if [ "$task_src" = external ]; then
+  prio="$(python3 "$ts" --vault "$VAULT" priority --limit 10 2>/dev/null)"
+  [ -z "$prio" ] && prio="(no priority tasks in the task app)"
+  python3 "$ts" --vault "$VAULT" status >/dev/null 2>&1 || prio="$prio
+(the task mirror is stale or missing — these may be out of date; check your mirror job)"
+  scan_hint="the priority tasks listed under step 3's Focus section (they come from the task app)"
+  focus_section="(copy these lines VERBATIM as plain bullets — they are the task app's
+   priority tasks; never turn them into checkboxes or add tags:)
+$prio"
+else
+  scan_hint="open priority / time-sensitive actions — Grep $VAULT for \"#priority\" and for \"📅\" dates <= $today"
+  if [ -n "$conf_note" ]; then
+    paste_hint="(write this warning line VERBATIM, then paste the fenced block below VERBATIM — nothing else):
+   $conf_note"
+  else
+    paste_hint="(paste this fenced block VERBATIM as the entire section — nothing else):"
+  fi
+  focus_section="$paste_hint"'
+   ```tasks
+   not done
+   tags include #action
+   (tags include #priority) OR (due before tomorrow)
+   path does not include daily
+   sort by due
+   short mode
+   ```'
+fi
+
 read -r -d '' prompt <<EOF
 You are writing ${NAME}'s morning planning note in the Obsidian knowledge base at
 $VAULT. Follow the conventions in $VAULT/SYSTEM/SCHEMA.md (read it if unsure) and use
@@ -88,10 +125,9 @@ $digest
 
 Do the following, then WRITE the result to exactly this path: $note
 
-1. For context only, you MAY scan open priority / time-sensitive actions to inform
-   the anchor below — Grep $VAULT for "#priority" and for "📅" dates <= $today.
-   But DO NOT copy any "#action" checkboxes into the note: the Focus section is a
-   LIVE QUERY (step 3), and copying would duplicate tasks in the Actions dashboard.
+1. For context only, you MAY scan $scan_hint to inform the anchor below.
+   But DO NOT copy any "#action" checkboxes into the note: the Focus section
+   (step 3) is the only task list, and copying would duplicate tasks.
 2. Skim $VAULT/index.md for the current 05 concepts/work to anchor the day.
 3. Write the note with EXACTLY these sections (skip "From the inbox" entirely if
    the email list above is "(no emails fetched)" or contains nothing noteworthy),
@@ -114,15 +150,7 @@ date: $today
    notifications-of-no-consequence. NEVER invent an email; if nothing is noteworthy,
    omit this whole section. Do not mark anything as an action — just surface it.)
    ## Focus / open actions
-   (paste this fenced block VERBATIM as the entire section — nothing else):
-   \`\`\`tasks
-   not done
-   tags include #action
-   (tags include #priority) OR (due before tomorrow)
-   path does not include daily
-   sort by due
-   short mode
-   \`\`\`
+   $focus_section
    ## Priorities anchor
    (2-4 bullets on what today moves forward, with [[wikilinks]])
 
@@ -187,6 +215,19 @@ if [ -f "$note" ]; then
     "$today" "$today")"
   echo "Wrote $note and logged it."
 else
+  if [ "$task_src" = external ]; then
+    stub_focus="$prio"   # the task app's priority tasks (a Tasks query reads notes only)
+  else
+    stub_focus="${conf_note:+$conf_note
+}\`\`\`tasks
+not done
+tags include #action
+(tags include #priority) OR (due before tomorrow)
+path does not include daily
+sort by due
+short mode
+\`\`\`"
+  fi
   cat > "$note" <<STUB
 ---
 type: daily
@@ -207,14 +248,7 @@ date: $today
 $cal
 
 ## Focus / open actions
-\`\`\`tasks
-not done
-tags include #action
-(tags include #priority) OR (due before tomorrow)
-path does not include daily
-sort by due
-short mode
-\`\`\`
+$stub_focus
 
 ## Priorities anchor
 _Pending — retry above to populate (open #actions render live above)._

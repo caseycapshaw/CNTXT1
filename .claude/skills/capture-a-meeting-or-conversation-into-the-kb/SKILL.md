@@ -10,10 +10,11 @@ metadata:
   tools: ["Write", "Edit", "Read"]
   owner: "{{NAME}}"
   status: active
-  version: "1.2"
+  version: "1.3"
   tags: [do, kb-meta]
   aliases: ["Capture a meeting or conversation into the KB", "capture-a-meeting-or-conversation-into-the-kb"]
   summary: Turns a meeting, conversation, or document into a dated raw/ capture compiled into 05 concepts/.
+  updated: 2026-12-09
 ---
 
 
@@ -36,7 +37,7 @@ After any meeting, reading session, or conversation where you learned something 
      the task app or `python3 SYSTEM/bin/task_outbox.py add`.
    - If a new person appeared, run [[Add a person to the KB]].
 5. **Index.** In `index.md`, add the raw note to the Raw section and the new/updated concept(s) to the Concepts section (one-line summary each). Update the "last updated" line.
-6. **Log.** Append one line to `SYSTEM/log.md`: `- YYYY-MM-DD — <what was captured> → compiled into [[concept]]`.
+6. **Log.** `SYSTEM/bin/log-line "<what was captured> → compiled into [[concept]]"` (it adds the date and picks the right file).
 
 ## Gotchas / rules
 - `raw/` is append-only. Never delete or rewrite a raw note — add a correction note dated later if needed.
@@ -48,7 +49,7 @@ After any meeting, reading session, or conversation where you learned something 
 - [ ] Raw note exists in `raw/YYYY-MM-DD-topic.md` with the raw frontmatter block and a provenance header.
 - [ ] Durable facts compiled into one or more `05 concepts/` articles.
 - [ ] New/updated concepts listed in `index.md`.
-- [ ] One-line entry in `SYSTEM/log.md`.
+- [ ] One-line entry logged with `SYSTEM/bin/log-line`.
 
 ## Related
 [[karpathy-method]] · [[SCHEMA]] · [[Add a person to the KB]] · [[Run the KB health check]]

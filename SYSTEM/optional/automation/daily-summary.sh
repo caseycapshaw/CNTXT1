@@ -137,8 +137,19 @@ delta_out="$(bash "$vault/SYSTEM/bin/lint-delta.sh" 2>&1)"; delta_rc=$?
 
 # Action counts (excluding 00 daily/) — context for the summary + the "is any
 # #action now stale / should be closed" judgment the script can't make.
-open_actions="$(grep -rE '^\s*- \[ \].*#action' "$vault" --include='*.md' 2>/dev/null | grep -vc '/00 daily/')"
-done_actions="$(grep -rE '^\s*- \[x\].*#action' "$vault" --include='*.md' 2>/dev/null | grep -vc '/00 daily/')"
+# With source=external (SYSTEM/task-source.conf) the open tasks live in the task
+# app: count them through task_source.py (the task app's open tasks only — machine
+# #auto lines still in notes or queued in the outbox aren't counted); completed
+# ones aren't mirrored.
+ts="$vault/SYSTEM/bin/task_source.py"
+if [ "$(python3 "$ts" --vault "$vault" source 2>/dev/null)" = external ]; then
+  open_actions="$(python3 "$ts" --vault "$vault" list 2>/dev/null | grep -c '^- \[ \]')"
+  done_actions="n/a (completed tasks live in the task app)"
+  python3 "$ts" --vault "$vault" status >/dev/null 2>&1 || open_actions="$open_actions (task mirror stale or missing — check the mirror job)"
+else
+  open_actions="$(grep -rE '^\s*- \[ \].*#action' "$vault" --include='*.md' 2>/dev/null | grep -vc '/00 daily/')"
+  done_actions="$(grep -rE '^\s*- \[x\].*#action' "$vault" --include='*.md' 2>/dev/null | grep -vc '/00 daily/')"
+fi
 
 read -r -d '' prescan <<PRESCAN
 MECHANICAL LINT — SYSTEM/bin/lint.sh (exit $lint_rc; 0 = green):

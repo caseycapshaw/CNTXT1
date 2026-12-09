@@ -9,12 +9,12 @@ metadata:
   frequency: weekly manual / daily automated
   tools: ["Grep", "Glob", "Read"]
   owner: "{{NAME}}"
-  version: "1.2"
+  version: "1.3"
   status: active
   tags: [check, kb-meta]
   aliases: ["Run the KB health check", "run-the-kb-health-check"]
   summary: Produces a green/issues verdict on KB mechanical health (broken links, stale actions, inbox pile-up).
-  updated: 2026-12-08
+  updated: 2026-12-09
 ---
 
 
@@ -58,7 +58,7 @@ metadata:
    - **Generated sections alive:** stamps within cadence AND the generating
      jobs' logs clean — a fresh stamp can hide a failing generator.
 4. **Report.** State: `green — <one clause>` or `issues — <sub-bullet per real
-   problem>`. Log a one-line entry in `SYSTEM/log.md`.
+   problem>`. Log it with `SYSTEM/bin/log-line "<verdict>"`.
 
 ## Gotchas / rules
 - **Never hand-copy lint's rule lists into this note** — copied rules drift
@@ -74,7 +74,7 @@ metadata:
 - [ ] Judgment layer done: stale facts, open questions, actions, projects,
       generated-section logs.
 - [ ] Verdict reported: `green` or `issues — <list>`.
-- [ ] One-line entry appended to `SYSTEM/log.md` with the verdict.
+- [ ] The verdict logged with `SYSTEM/bin/log-line`.
 
 ## Related
 [[karpathy-method]] · [[SCHEMA]] · [[Capture a meeting or conversation into the KB]]

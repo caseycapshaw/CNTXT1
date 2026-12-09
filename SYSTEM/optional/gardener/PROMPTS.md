@@ -49,8 +49,8 @@ Create or update the matching compiled note(s) using the first-match-wins
 routing in AGENTS.md (person/org -> 04 People/, completable work -> 03 Projects/,
 ongoing responsibility -> 02 Areas/, procedure -> .claude/skills/, orientation ->
 01 Horizons/, otherwise -> 05 concepts/). Update index.md's Quick map if you add
-or rename a concept/project/area, and append one `SYSTEM/log.md` line describing
-what you did (date + one sentence). If the capture is genuinely already covered
+or rename a concept/project/area, and log what you did in one sentence with
+`SYSTEM/bin/log-line "<sentence>"` (it adds the date). If the capture is genuinely already covered
 by an existing note, say so and make no change rather than forcing a duplicate.
 ```
 
@@ -98,7 +98,7 @@ then walk the type branch (person/org -> 04 People/, work via the endpoint
 test -> 03 Projects/ or 02 Areas/, procedure -> .claude/skills/, orientation
 -> 01 Horizons/, otherwise -> 05 concepts/) to create or update the compiled
 note, fill its frontmatter honestly, add it to index.md if its folder is
-indexed there, and append a `SYSTEM/log.md` line. If no branch fits, leave
+indexed there, and log one line with `SYSTEM/bin/log-line`. If no branch fits, leave
 the item in place, add a `- [ ] <the gap> #action #auto` line (machine-made:
 always `#auto`) on `05 concepts/kb-systems.md`,
 and say so — a forced-fit note is worse than a recorded fall-through.

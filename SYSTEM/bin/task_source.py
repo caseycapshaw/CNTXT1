@@ -11,7 +11,7 @@ SYSTEM/task-source.conf  (key=value, '#' comments; a missing file = all defaults
                           external: an outside task app owns them; your own
                           mirror job copies them into the vault (contract below).
   mirror=<vault-rel path> the mirror file (default SYSTEM/.cache/task-mirror.json)
-  outbox=<vault-rel dir>  the request queue (default SYSTEM/.cache/task-outbox),
+  outbox=<dir under SYSTEM/>  the request queue (default SYSTEM/.cache/task-outbox),
                           see task_outbox.py
   max_age_min=60          a mirror older than this is stale (lint WARNs, the
                           boot bundle and Actions.md say so)
@@ -92,12 +92,23 @@ _ANCHORS = ("## Related", "<!-- generated -->")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 OPEN_ACTION_RE = re.compile(r"^\s*- \[ \] ")
 INLINE_CODE_RE = re.compile(r"`[^`]*`")
+CONTINUATION_RE = re.compile(r"^\s+\S")  # indented, non-blank: a wrapped continuation line
+ACTION_TAG_RE = re.compile(r"(?<![\w#])#action(?![\w-])")  # not #actionable; #action/sub counts
+AUTO_TAG_RE = re.compile(r"(?<![\w#])#auto(?![\w-])")      # not #automation
+LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s")      # a bullet of its own, not a wrapped line
 FENCE_RE = re.compile(r"^\s*(```|~~~).*?^\s*\1", re.S | re.M)
 
 
 # ---------- the switch ----------
 def _rel_ok(v: str) -> bool:
-    return bool(v) and not v.startswith("/") and ".." not in v.split("/")
+    parts = v.split("/")
+    return bool(v) and not v.startswith("/") and ".." not in parts and "." not in parts and "" not in parts
+
+
+def _outbox_ok(v: str) -> bool:
+    """The request queue is a folder of its own under SYSTEM/ — never the vault
+    root or a content folder, where request files would land as inbox items."""
+    return _rel_ok(v) and v.startswith("SYSTEM/") and v != "SYSTEM/"
 
 
 def load_conf(vault: Path = VAULT) -> dict:
@@ -117,8 +128,12 @@ def load_conf(vault: Path = VAULT) -> dict:
             raise ValueError(f"{CONF_REL}:{n}: unknown line {line!r}")
         if k == "source" and v not in SOURCES:
             raise ValueError(f"{CONF_REL}:{n}: source={v!r} not in {list(SOURCES)}")
+        if k in ("mirror", "outbox"):
+            v = v.rstrip("/") or v  # SYSTEM/x/ means SYSTEM/x
         if k in ("mirror", "outbox") and not _rel_ok(v):
-            raise ValueError(f"{CONF_REL}:{n}: {k}= needs a vault-relative path")
+            raise ValueError(f"{CONF_REL}:{n}: {k}= needs a plain vault-relative path (no leading /, no . or .. or empty parts)")
+        if k == "outbox" and not _outbox_ok(v):
+            raise ValueError(f"{CONF_REL}:{n}: outbox= must be a folder under SYSTEM/ (default SYSTEM/.cache/task-outbox)")
         if k == "max_age_min":
             if not v.isdigit() or int(v) < 1:
                 raise ValueError(f"{CONF_REL}:{n}: max_age_min needs a positive whole number of minutes")
@@ -393,12 +408,34 @@ def write_block(path, body: str, expected: str | None = None) -> str:
 
 
 def is_handwritten_action(line: str) -> bool:
-    """An open `- [ ] … #action` line (tag outside inline code) that is not a
-    machine-made `#auto` queue line — what lint check 22 FAILs in external mode."""
+    """An open `- [ ] … #action` bullet (tag outside inline code; pass a wrapped
+    bullet joined into one line) that is not a machine-made `#auto` queue line —
+    what lint check 22 FAILs in external mode. Tags match whole: `#actionable`
+    and `#automation` are other tags."""
     if not OPEN_ACTION_RE.match(line):
         return False
     bare = INLINE_CODE_RE.sub("", line)
-    return "#action" in bare and "#auto" not in bare
+    return bool(ACTION_TAG_RE.search(bare)) and not AUTO_TAG_RE.search(bare)
+
+
+def open_bullets(text: str):
+    """Yield each open checkbox bullet with its indented continuation lines
+    joined on, so a tag that wraps onto the next line still counts. An
+    indented child bullet is its own item, not a continuation (actions.py
+    still joins it on; lint check 22 is the stricter reader). Limit: an
+    unindented (lazy) continuation line isn't joined — indent wrapped lines."""
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        if not OPEN_ACTION_RE.match(lines[i]):
+            i += 1
+            continue
+        parts, j = [lines[i]], i + 1
+        while j < len(lines) and CONTINUATION_RE.match(lines[j]) and not LIST_ITEM_RE.match(lines[j]):
+            parts.append(lines[j].strip())
+            j += 1
+        yield " ".join(parts)
+        i = j
 
 
 # ---------- lint check 22 ----------
@@ -443,7 +480,7 @@ def lint_findings(vault: Path = VAULT, conf: dict | None = None, now: dt.datetim
         if state == "broken":
             out.append(f"FAIL {rel}: tasks:mirror markers unbalanced — fix by hand (the mirror job must skip it)")
         body = FENCE_RE.sub("", re.sub(_BLOCK_RE, "", text, flags=re.S) if state == "ok" else text)
-        for ln in body.splitlines():
+        for ln in open_bullets(body):
             if is_handwritten_action(ln):
                 out.append(f"FAIL {rel}: hand-written #action — create it in your task app "
                            f"(or task_outbox.py) instead: {ln.strip()[:90]}")

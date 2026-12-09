@@ -82,6 +82,12 @@ class CheckSkillsTests(unittest.TestCase):
         long_toc = "# Ref\n\n## Contents\n- a\n\n" + "line\n" * 120
         self.assertEqual(self.problems({"SKILL.md": GOOD, "reference.md": long_toc}), [])
 
+    def test_angle_bracket_link_with_spaces_counts(self):
+        skill = GOOD.replace("[reference.md](reference.md)", "[the list](<long list.md>)")
+        self.assertEqual(self.problems({"SKILL.md": skill, "long list.md": "short\n"}), [])
+        skill = GOOD.replace("[reference.md](reference.md)", '[the list](<long list.md> "title")')
+        self.assertEqual(self.problems({"SKILL.md": skill, "long list.md": "short\n"}), [])
+
     def test_nested_reference_flagged(self):
         p = self.problems({"SKILL.md": GOOD, "reference.md": "See [more](more.md)\n", "more.md": "x\n"})
         self.assertTrue(any("one level" in x for x in p))

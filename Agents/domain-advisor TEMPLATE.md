@@ -80,8 +80,10 @@ full action list lives in the home note.
 3. {{any unexplained outlier past a threshold?}}
 4. {{any source newly broken / needing re-auth?}}
 
-Real anomalies → flag to {{NAME}} in the session AND add a `- [ ] … #action`
-line in the home note.
+Real anomalies → flag to {{NAME}} in the session AND create a task in the task
+source (`SYSTEM/task-source.conf`): with `source=notes`, a `- [ ] … #action` line in
+the home note; with `source=external`, in the task app, or queue it with
+`SYSTEM/bin/task_outbox.py add` (MCP `kb_task_request`) when the app is out of reach.
 
 ## KB-sync contract
 
@@ -89,7 +91,7 @@ A **substantive pull** (new data that changes the picture) produces:
 1. `raw/YYYY-MM-DD-<topic>.md` capture,
 2. state update in the home note (Now & next / current-numbers section),
 3. refreshed one-liner in `index.md`'s Quick map,
-4. one line in `SYSTEM/log.md`.
+4. one log line via `SYSTEM/bin/log-line "<text>"`.
 
 Casual status questions skip the sync.
 

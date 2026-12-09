@@ -6,14 +6,15 @@ frequency: ad-hoc
 tools: ["yt-dlp (brew)", "Read", "Write", "Edit"]
 owner: "{{NAME}}"
 status: active
-version: "1.1"
+version: "1.2"
 tags: [do, kb-meta]
 aliases: ["Capture a YouTube video into the KB", "yt capture", "capture-a-youtube-video-into-the-kb"]
 summary: Captures a YouTube video's metadata, description links, and transcript digest into raw/ and compiles it into the relevant concept(s)/person(s).
+updated: 2026-12-09
 author_type: script
 ---
 
-> _Generated from `.claude/skills/capture-a-youtube-video-into-the-kb/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
+> _Generated from `.claude/skills/capture-a-youtube-video-into-the-kb/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-09_
 
 # Skill — Capture a YouTube video into the KB
 
@@ -48,7 +49,7 @@ video is really about a person (interview, talk, creator worth tracking).
    - **Concept:** new or updated `05 concepts/<slug>.md` (frontmatter per [[SCHEMA]]) distilling the durable ideas — with a **Source** line linking the video and the relevant description links.
    - **Person:** if warranted, run [[Add a person to the KB]] for the speaker/creator (People template, `aliases:`, row in [[contacts]]) — link the video there too.
 7. **Wire up:** `index.md` Quick map + section entry for any new concept; regenerate the link map (`SYSTEM/bin/build-link-map.sh`) after any new concept/person.
-8. **Log:** one line in `SYSTEM/log.md`.
+8. **Log:** one line with `SYSTEM/bin/log-line`.
 
 ## Gotchas / rules
 
@@ -62,7 +63,7 @@ video is really about a person (interview, talk, creator worth tracking).
 
 - [ ] `raw/` capture exists with video URL + description links + condensed transcript
 - [ ] Target concept/person notes created or updated, each linking the video
-- [ ] `index.md`, link map, and `SYSTEM/log.md` updated
+- [ ] `index.md` and link map updated; logged with `SYSTEM/bin/log-line`
 
 ## Related
 

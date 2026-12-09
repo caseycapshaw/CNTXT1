@@ -27,6 +27,7 @@ inner="${cmd#*bash -lc '}"; inner="${inner%%'*}"; bash -n -c "$inner" || exit 98
 pat="sudo -n -H -u 'kb' "; cmd="${cmd//"$pat"/}"   # no real sudo in tests
 cmd="${cmd//bash -lc/bash -c}"        # no login profile in tests
 [ "$FAKE_SSH_MODE" = noisy ] && echo "welcome from a chatty profile"
+[ "$FAKE_SSH_MODE" = nonl ] && printf "no newline here: "
 case "$cmd" in
   *REGEN_LOCAL=1*)
     [ "$FAKE_SSH_MODE" = nosync ] && exit 0
@@ -136,6 +137,19 @@ class RegenOnWriter(Base):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("outputs synced back", r.stdout)
 
+    def test_profile_output_without_newline_still_matches(self):
+        r, _ = self.run_regen(self.vault(), "laptop", mode="nonl")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_quote_in_this_vaults_path_gets_the_right_hint(self):
+        v = self.vault("host=writer-box\nssh=fake-writer\n")
+        q = v.parent / (v.name + "-it's")
+        v.rename(q)
+        self.addCleanup(shutil.rmtree, q, ignore_errors=True)
+        r, calls = self.run_regen(q, "laptop")
+        self.assertEqual((r.returncode, calls), (1, []))
+        self.assertIn("move the vault to a plain path", r.stdout)
+
     def test_ssh_never_reads_the_callers_stdin(self):
         _, calls = self.run_regen(self.vault(), "laptop")
         self.assertTrue(calls and all(c.startswith("-n ") for c in calls))
@@ -178,7 +192,7 @@ class RegenOnWriter(Base):
 
     def test_unsafe_values_are_refused_before_any_ssh(self):
         cases = {
-            "host=writer-box\npath=/srv/it's\n": "vault path",
+            "host=writer-box\npath=/srv/it's\n": "path= in SYSTEM/writer-host.conf",
             "host=writer-box\nuser=kb;rm\n": "user=",
             "host=writer-box\nssh=-oProxyCommand=x\n": "ssh=",
         }

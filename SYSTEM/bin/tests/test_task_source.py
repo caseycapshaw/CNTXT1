@@ -88,9 +88,12 @@ class ConfTests(Fixture):
 
     def test_bad_conf_raises(self):
         for bad in ("source=todo-app\n", "colour=blue\n", "max_age_min=0\n", "max_age_min=soon\n",
-                    "mirror=/abs/path.json\n", "outbox=../x\n", "just words\n"):
+                    "mirror=/abs/path.json\n", "outbox=../x\n", "outbox=.\n", "outbox=./SYSTEM/x\n", "outbox=Agents\n", "outbox=SYSTEM\n", "mirror=SYSTEM//m.json\n", "just words\n"):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 T.load_conf(self.vault(conf=bad))
+
+    def test_trailing_slash_is_fine(self):
+        self.assertEqual(T.load_conf(self.vault(conf="outbox=SYSTEM/.cache/box/\n"))["outbox"], "SYSTEM/.cache/box")
 
     def test_lenient_falls_back_to_notes(self):
         self.assertEqual(quiet(T.load_conf_lenient, self.vault(conf="source=nope\n"))["source"], "notes")
@@ -216,6 +219,21 @@ class BlockTests(unittest.TestCase):
         for text in (T.BLOCK_START, T.BLOCK_END + T.BLOCK_START, T.BLOCK_START * 2 + T.BLOCK_END):
             with self.subTest(text=text), self.assertRaises(T.BrokenBlock):
                 T.upsert_block(text, "- x")
+
+    def test_tags_match_whole(self):
+        self.assertFalse(T.is_handwritten_action("- [ ] fix the #actionable list"))
+        self.assertTrue(T.is_handwritten_action("- [ ] read about #automation #action"))
+        self.assertFalse(T.is_handwritten_action("- [ ] queued #action #auto"))
+        self.assertTrue(T.is_handwritten_action("- [ ] filed under home #action/home"))
+
+    def test_wrapped_bullets_are_joined(self):
+        text = ("- [ ] a long task that wraps\n    onto a second line #action\n"
+                "- [ ] a machine queue line #action\n  #auto\n"
+                "- [ ] plain checkbox\n")
+        found = [b for b in T.open_bullets(text) if T.is_handwritten_action(b)]
+        self.assertEqual(found, ["- [ ] a long task that wraps onto a second line #action"])
+        nested = "- [ ] parent\n  - [x] done child #action\n  - note #action\n"
+        self.assertEqual([b for b in T.open_bullets(nested) if T.is_handwritten_action(b)], [])
 
     def test_is_handwritten_action(self):
         self.assertTrue(T.is_handwritten_action("- [ ] do it #action"))

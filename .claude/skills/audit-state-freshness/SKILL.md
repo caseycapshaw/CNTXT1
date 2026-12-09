@@ -9,12 +9,12 @@ metadata:
   frequency: monthly
   tools: ["Read", "Grep", "Edit"]
   owner: "{{NAME}}"
-  version: "1.1"
+  version: "1.2"
   status: active
   tags: [check, kb-meta]
   aliases: ["Audit state freshness", "state freshness audit", "second brain audit", "audit-state-freshness"]
   summary: Audits the always-loaded surfaces for stale state-shaped claims and fixes drift in place.
-  updated: 2026-12-08
+  updated: 2026-12-09
 ---
 
 
@@ -61,7 +61,7 @@ occurrences — append-only; here `raw/`, logs, Decisions/Milestones). Stale
    reconcile task for a human, not an edit).
 7. **Report, leading with the single most damaging finding** — the one that
    would have misled the next session worst.
-8. **Log** one line to `SYSTEM/log.md`; run `SYSTEM/bin/lint.sh` to confirm the
+8. **Log** one line with `SYSTEM/bin/log-line`; run `SYSTEM/bin/lint.sh` to confirm the
    mechanical checks are still green.
 
 ## Gotchas / rules
@@ -77,7 +77,7 @@ occurrences — append-only; here `raw/`, logs, Decisions/Milestones). Stale
 
 - [ ] Every state claim on the always-loaded surfaces is confirmed or fixed
 - [ ] Unresolvables are tasks in the task source, homed on their notes
-- [ ] `SYSTEM/bin/lint.sh` green, one-line entry in `SYSTEM/log.md`
+- [ ] `SYSTEM/bin/lint.sh` green, one line logged with `SYSTEM/bin/log-line`
 
 ## Related
 

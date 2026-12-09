@@ -6,15 +6,15 @@ frequency: "per area cadence (weekly / monthly / quarterly)"
 tools: "Read, Edit, Bash"
 owner: "{{NAME}}"
 status: active
-version: "1.1"
+version: "1.2"
 tags: [do, kb-meta, gtd]
 aliases: [review-an-area, Review area]
 summary: Run one area's cadenced review — check the standard, walk its projects, spawn/retire work, bump reviewed:.
-updated: 2026-12-08
+updated: 2026-12-09
 author_type: script
 ---
 
-> _Generated from `.claude/skills/review-an-area/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
+> _Generated from `.claude/skills/review-an-area/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-09_
 
 # Skill — Review an area
 
@@ -49,8 +49,8 @@ author_type: script
    belong, never a side list.
 5. **Bump the area's `reviewed:`** to today (and `updated:` if the note
    meaningfully changed). If `serves:` changed, regen the downward lists:
-   `uv run python SYSTEM/bin/build_horizon_serves.py --write`. Append a
-   one-line entry to `SYSTEM/log.md`.
+   `uv run python SYSTEM/bin/build_horizon_serves.py --write`. Log it
+   with `SYSTEM/bin/log-line`.
 6. **Verify:** `SYSTEM/bin/audit-area-reviews.sh` shows the area PASS.
 
 ## Gotchas / rules

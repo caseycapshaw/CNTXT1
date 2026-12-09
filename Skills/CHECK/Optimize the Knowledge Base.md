@@ -6,15 +6,15 @@ frequency: monthly
 tools: "bash (wc/awk/grep/rg), ssh <other-machine> (if you run more than one), SYSTEM/bin/lint.sh, SYSTEM/bin/build-link-map.sh, SYSTEM/bin/cap_check.py"
 owner: "{{NAME}}"
 status: active
-version: "1.2"
+version: "1.3"
 tags: [check, kb-meta]
 aliases: [Optimize the knowledge base, Optimize the KB, KB efficiency pass, Tune the knowledge base, KB kernel pass, optimize-the-knowledge-base]
 summary: Profile the KB like an OS (boot cost, paging, scheduler, log, GC, hook parity), record the gauges, then cut only what a number justifies.
-updated: 2026-12-08
+updated: 2026-12-09
 author_type: script
 ---
 
-> _Generated from `.claude/skills/optimize-the-knowledge-base/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
+> _Generated from `.claude/skills/optimize-the-knowledge-base/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-09_
 
 # Skill — Optimize the knowledge base
 
@@ -101,7 +101,7 @@ table from steps 1–4.
    duplicate a note's Now & next (the [[Audit state freshness]] symptom).
 
 8. **Document + log.** Convention changes → `SYSTEM/SCHEMA.md` + `AGENTS.md`.
-   One line in `SYSTEM/log.md`. Re-measure next run and put the delta in the
+   One line with `SYSTEM/bin/log-line`. Re-measure next run and put the delta in the
    log line — the point of the table is the trend.
 
 ## Gotchas / rules
@@ -119,7 +119,7 @@ table from steps 1–4.
 - [ ] Cuts ranked by leverage; each points at a gauge.
 - [ ] One-evening cuts applied; structural ones filed as tasks on a project note.
 - [ ] `SYSTEM/link-map.md` regenerated; `SYSTEM/bin/lint.sh` green.
-- [ ] `SYSTEM/log.md` entry with the delta vs. the last run.
+- [ ] A `SYSTEM/bin/log-line` entry with the delta vs. the last run.
 
 ## Related
 - [[Run the KB health check]] (correctness sibling) · [[Audit the KB System]] (architecture sibling) · [[Audit state freshness]] (duplicated-state symptom) · [[keep-machinery-vendor-portable]] (script-measured, never model-estimated) · [[karpathy-method]] · [[SCHEMA]]

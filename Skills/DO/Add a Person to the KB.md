@@ -6,14 +6,15 @@ frequency: ad-hoc
 tools: ["Read", "Write", "Edit"]
 owner: "{{NAME}}"
 status: active
-version: "1.0"
+version: "1.1"
 tags: [do, kb-meta]
 aliases: ["Add a person to the KB", "add-a-person-to-the-kb"]
 summary: Creates a 04 People/ note (and indexes it in 05 concepts/contacts.md) for a new person relevant to your work.
+updated: 2026-12-09
 author_type: script
 ---
 
-> _Generated from `.claude/skills/add-a-person-to-the-kb/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
+> _Generated from `.claude/skills/add-a-person-to-the-kb/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-09_
 
 # Skill — Add a person to the KB
 
@@ -29,7 +30,7 @@ Any named person who will recur in your work: a new colleague, a counterpart on 
 3. Fill in the body sections: Relationship to me, Personal, Notes (one dated entry), Related.
 4. In `05 concepts/contacts.md`, add a row to the relevant table (or the go-to map if they're a primary contact). Format: `| [[Full Name]] | Role | Usage context |`.
 5. If you added an alias, verify the `[[alias]]` wikilink resolves (Obsidian or a quick grep).
-6. Append one line to `SYSTEM/log.md`: `- YYYY-MM-DD — Added [[Full Name]] to 04 People/`.
+6. Log it: `SYSTEM/bin/log-line "Added [[Full Name]] to 04 People/"` (it adds the date).
 
 ## Gotchas / rules
 - Filename must be `Full Name.md` (Title Case, spaces) — this is what `[[Full Name]]` resolves to.
@@ -40,7 +41,7 @@ Any named person who will recur in your work: a new colleague, a counterpart on 
 ## Done when
 - [ ] `04 People/<Full Name>.md` exists and is filled in.
 - [ ] A row in `05 concepts/contacts.md` links to the note.
-- [ ] `SYSTEM/log.md` updated.
+- [ ] Logged with `SYSTEM/bin/log-line`.
 
 ## Related
 [[contacts]] (the index) · [[Capture a meeting or conversation into the KB]] · [[SCHEMA]]

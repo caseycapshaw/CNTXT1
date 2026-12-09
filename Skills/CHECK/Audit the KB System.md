@@ -5,16 +5,16 @@ trigger: "you ask for a high-level / full-system / architectural audit of the KB
 frequency: quarterly
 tools: ["parallel read-only subagents", "Bash", "SYSTEM/bin/lint.sh"]
 owner: "{{NAME}}"
-version: "1.2"
+version: "1.3"
 status: active
 tags: [check, kb-meta]
 aliases: [Audit the KB system, audit-the-kb-system, system audit]
 summary: Full-system architectural audit — parallel auditors over structure/UX, interlinking, consistency, and connected systems, producing a ranked report + phased fix plan executed phase-by-phase.
-updated: 2026-12-08
+updated: 2026-12-09
 author_type: script
 ---
 
-> _Generated from `.claude/skills/audit-the-kb-system/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
+> _Generated from `.claude/skills/audit-the-kb-system/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-09_
 
 # Skill — Audit the KB System
 
@@ -71,7 +71,7 @@ When the KB "feels off" at the architecture level, after a major structural chan
 5. **Execute phase-by-phase on your go**, checking off the plan in the raw note as
    phases land. Every fix that closes a *class* of problem should also add a lint
    check so recurrence is mechanical, not vigilance.
-6. **Close the loop each phase:** lint green → `SYSTEM/log.md` one-liner → link-map
+6. **Close the loop each phase:** lint green → a `SYSTEM/bin/log-line` one-liner → link-map
    regen if anything was added/renamed → bump `updated:` on touched notes.
 
 ## Gotchas / rules
@@ -96,7 +96,7 @@ When the KB "feels off" at the architecture level, after a major structural chan
 - [ ] All phases either executed (checked off in the report) or explicitly parked
       with an owner.
 - [ ] `lint.sh` green, including any new checks added by the audit.
-- [ ] `SYSTEM/log.md` has one line per phase; link map regenerated if needed.
+- [ ] One `SYSTEM/bin/log-line` line per phase; link map regenerated if needed.
 
 ## Related
 

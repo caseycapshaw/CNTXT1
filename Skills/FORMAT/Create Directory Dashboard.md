@@ -6,14 +6,15 @@ frequency: ad-hoc
 tools: ["Obsidian Bases (core plugin)", "Read", "Write"]
 owner: "{{NAME}}"
 status: active
-version: "1.0"
+version: "1.1"
 tags: [format, kb-meta]
 aliases: ["Create a directory dashboard", "Directory dashboard", "Create a Bases dashboard", "create-directory-dashboard"]
 summary: Produces an Obsidian Bases `.base` dashboard file that renders a live, filterable frontmatter table for one content folder.
+updated: 2026-12-09
 author_type: script
 ---
 
-> _Generated from `.claude/skills/create-directory-dashboard/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
+> _Generated from `.claude/skills/create-directory-dashboard/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-09_
 
 # Skill — Create Directory Dashboard
 
@@ -83,8 +84,8 @@ folder in Obsidian and wanting to sort or filter by frontmatter fields.
    frontmatter keys, verbatim).
 6. **Book-keep.** `.base` files are config, not notes — they carry no
    frontmatter and are ignored by `validate_frontmatter.py`, the link map,
-   and the directory-index generators. Just append one line to
-   `SYSTEM/log.md`.
+   and the directory-index generators. Just log one line with
+   `SYSTEM/bin/log-line`.
 
 ## Related
 

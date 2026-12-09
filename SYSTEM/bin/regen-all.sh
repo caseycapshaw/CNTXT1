@@ -45,11 +45,14 @@ if [ "${REGEN_LOCAL:-}" != 1 ] && [ -f "$conf" ] && ! w_host="$(python3 SYSTEM/b
   key() { sed -n "s/^[[:space:]]*$1=//p" "$conf" | head -n1 | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'; }
   [ -n "$w_host" ] || fail "couldn't read the writer host (SYSTEM/bin/log-line --is-writer failed)"
   w_ssh="$(key ssh)"; w_ssh="${w_ssh:-$w_host}"
-  w_path="$(key path)"; w_path="${w_path:-$PWD}"
+  w_path="$(key path)"; path_from_conf="$w_path"; w_path="${w_path:-$PWD}"
   w_user="$(key user)"
   # Every value below is pasted into a command the writer's shell parses, so
   # refuse anything that could break out of its quotes.
-  case "$w_path" in *[\'\"\$\`\\]*|'') fail "the vault path '$w_path' has a quote, \$, backquote or backslash — set path= in $conf to a plain path" ;; esac
+  case "$w_path" in *[\'\"\$\`\\]*|'')
+    if [ -n "$path_from_conf" ]; then fail "path= in $conf has a quote, \$, backquote or backslash — use a plain path"
+    else fail "this vault's path '$w_path' has a quote, \$, backquote or backslash — move the vault to a plain path, or set path= in $conf if it sits at a plain path on the writer"; fi ;;
+  esac
   case "$w_user" in *[!A-Za-z0-9._-]*) fail "user= in $conf must be a plain account name" ;; esac
   case "$w_ssh" in -*|*[!A-Za-z0-9._@:-]*) fail "ssh= in $conf must be a plain ssh target (host, user@host or an ssh config alias)" ;; esac
   wait_s="${REGEN_WAIT_S:-90}"
@@ -76,7 +79,8 @@ if [ "${REGEN_LOCAL:-}" != 1 ] && [ -f "$conf" ] && ! w_host="$(python3 SYSTEM/b
   for _ in $(seq 1 "$tries"); do
     # A missing token exits 0 (keep waiting); any other failure is the link or the account.
     got="$(onw "cat \"$w_path/$sync_tok\" 2>/dev/null || true")"; s=$?
-    got="$(printf '%s\n' "$got" | tail -n 1)"  # a chatty login profile prints first
+    got="$(printf '%s\n' "$got" | tail -n 1)"  # a chatty login profile prints first,
+    case "$got" in *"$tok") got="$tok" ;; esac    # maybe with no newline before the token
     [ "$s" = 255 ] && fail "can't reach $w_host (ssh '$w_ssh' failed). Fix the link, or run with REGEN_LOCAL=1 knowing it risks sync-conflict copies"
     [ "$s" != 0 ] && fail "can't run commands on $w_host${w_user:+ as $w_user} (exit $s; with user= ssh needs passwordless sudo to it)"
     [ "$got" = "$tok" ] && break; sleep 2
@@ -84,7 +88,7 @@ if [ "${REGEN_LOCAL:-}" != 1 ] && [ -f "$conf" ] && ! w_host="$(python3 SYSTEM/b
   [ "$got" = "$tok" ] || fail "$w_host hasn't received this host's token after about ${wait_s}s (file sync down, SYSTEM/.sync not synced, or path= wrong in $conf). Fix it, or run with REGEN_LOCAL=1 knowing it risks sync-conflict copies"
   onw "cd \"$w_path\" && REGEN_LOCAL=1 bash SYSTEM/bin/regen-all.sh && printf \"%s\n\" \"$tok\" > \"$done_tok\""
   rc=$?
-  [ "$rc" = 255 ] && fail "lost the ssh link to $w_host mid-run"
+  [ "$rc" = 255 ] && fail "ssh to $w_host ended with 255 mid-run (the link dropped, or the run itself exited 255)"
   if [ "$rc" = 0 ]; then
     for _ in $(seq 1 "$tries"); do
       [ "$(cat "$done_tok" 2>/dev/null)" = "$tok" ] && { echo "regen-all: outputs synced back from $w_host."; exit 0; }
