@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # git-checkpoint — every-15-minutes safety-net commit of the vault.
-# Runs on the cloud core (cntxt1-git-checkpoint.timer). Keeps the vault's git
-# history granular between the deliberate session-close commits Claude makes,
-# so a crash never loses more than ~15 minutes of edits.
+# Runs on the cloud core (cntxt1-git-checkpoint.timer), the vault's writer host
+# on a multi-machine vault: it commits what every host's edits sync in, so a
+# crash never loses more than ~15 minutes of them. (On a single-machine vault,
+# sessions may also commit; on a multi-machine one only the writer host
+# commits.)
 #
 # Reads VAULT from the environment (systemd EnvironmentFile=/etc/cntxt1/core.env);
 # required — no default. Pushing is OPT-IN (CHECKPOINT_PUSH=1): only enable it
@@ -19,6 +21,14 @@ if [ ! -d "$VAULT/.git" ]; then
 fi
 
 cd "$VAULT"
+
+# One git writer (SYSTEM/SCHEMA.md): on a multi-machine vault only the writer
+# host (SYSTEM/writer-host.conf) commits or pushes. Running this timer anywhere
+# else is a misconfiguration: say so and fail, so the unit shows it.
+if [ -f SYSTEM/writer-host.conf ] && [ -f SYSTEM/bin/log-line ] && ! w="$(python3 SYSTEM/bin/log-line --is-writer)"; then
+  echo "git-checkpoint: refused — only the writer host (${w:-unknown}) commits this vault." >&2
+  exit 1
+fi
 
 # One log writer (SYSTEM/SCHEMA.md): fold other hosts' log sidecars into
 # SYSTEM/log.md before committing. fold_log.py refuses (exit 2) off the writer

@@ -9,12 +9,12 @@ metadata:
   frequency: ad-hoc
   tools: ["git"]
   owner: "{{NAME}}"
-  version: "1.1"
+  version: "1.2"
   status: active
   tags: [do, kb-meta]
   aliases: ["Pull framework updates from CNTXT1", "Pull framework updates", "Pull from upstream CNTXT1", "pull-framework-updates-from-cntxt1"]
   summary: Pulls a generic schema/script/runbook/template improvement from the public CNTXT1 starter kit into this vault via git, leaving personal content untouched.
-  updated: 2026-09-28
+  updated: 2026-12-09
 ---
 
 
@@ -54,6 +54,8 @@ git remote set-url --push upstream DISABLED
 > foreign commits stay listed.
 
 ## Steps
+
+**Where:** cherry-picks are commits. On a multi-machine vault (`SYSTEM/writer-host.conf` names a host) run every git step on the writer host, never on another machine (SCHEMA § One git writer).
 
 1. **Fetch and review** what's new upstream:
    ```

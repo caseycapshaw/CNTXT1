@@ -3,6 +3,28 @@
 Notable framework changes to the CNTXT1 starter kit. Newest first. (Your instance's
 own history lives in its `SYSTEM/log.md`.)
 
+## 2026-12-09 — writer rules for multi-machine vaults
+
+Three rules that complete *one log writer* for a vault synced across machines. **Nothing
+changes on a single-machine vault** (no `SYSTEM/writer-host.conf`).
+
+- **One writer per file** — `regen-all.sh` run off the writer host hands the run to the
+  writer over ssh (a per-host token handshake through the file sync, then the writer's done
+  token syncing back); an unreachable writer is a declared FAIL at once (`REGEN_LOCAL=1`
+  overrides). New optional `writer-host.conf` keys: `ssh=` (default the host name), `path=`
+  (the vault's path on the writer, default the same as here) and `user=` (needs passwordless
+  `sudo -u` to that account when ssh lands as another). The tokens live in the new
+  gitignored `SYSTEM/.sync/`, which must be synced.
+- **Never clobber a note being edited** — new `task_source.write_block()`: compare-and-swap
+  write of a note's `## Tasks` mirror block that skips a note edited meanwhile and stamps
+  the note's own mtime + 1 ms, so a sync conflict keeps the human edit. Use it from your
+  mirror job instead of `upsert_block()` + a plain write.
+- **One git writer** — only the writer host commits or pushes. `core-jobs/bin/git-checkpoint`
+  and the gardener now refuse to run off the writer; `daily-summary.sh` skips its git
+  snapshot there. `AGENTS.md` gains the session rule.
+- `SYSTEM/bin/log-line --is-writer` (new flag) answers "is this the writer host?" for scripts.
+- *Pull framework updates from CNTXT1* (v1.2): run its git steps on the writer host.
+
 ## 2026-12-08 — pluggable task source
 
 Tasks can now live in an outside task app instead of `#action` lines in notes, behind

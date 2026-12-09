@@ -1097,6 +1097,14 @@ def main(argv=None) -> int:
     if not (vault / ".git").exists():
         print(f"gardener: {vault} is not a git repo (no .git) — refusing to run", file=sys.stderr)
         return 2
+    # One git writer (SYSTEM/SCHEMA.md): on a multi-machine vault only the
+    # writer host (SYSTEM/writer-host.conf) commits, and the gardener commits.
+    log_line = vault / "SYSTEM" / "bin" / "log-line"
+    if (vault / "SYSTEM" / "writer-host.conf").is_file() and log_line.is_file():
+        r = subprocess.run([sys.executable, str(log_line), "--is-writer"], capture_output=True, text=True)
+        if r.returncode != 0:
+            print(f"gardener: refusing to run — only the writer host ({r.stdout.strip() or 'unknown'}) commits this vault", file=sys.stderr)
+            return 2
     with repo_lock(vault):
         result = run(vault, args.mode, args.stage, args.max_llm_calls)
     print(json.dumps({

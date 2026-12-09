@@ -4,6 +4,7 @@
 .venv/
 __pycache__/
 SYSTEM/.cache/
+SYSTEM/.sync/
 
 # --- User territory (design-repo model) --------------------------------------
 # Anyone using this repo directly keeps their personal content UNTRACKED: git
