@@ -25,17 +25,26 @@ def _skip_name(name: str) -> bool:
             or ".sync-conflict-" in name)
 
 
+def _is(p: Path, test) -> bool:
+    """p.is_file() / p.is_dir(), False when p can't be looked at (a folder without read
+    permission): Python 3.14 already says False there, 3.13 and older raise."""
+    try:
+        return test(p)
+    except OSError:
+        return False
+
+
 def project_notes(folder: Path) -> list:
     """Project notes directly under `folder` (<projects> or <projects>/archive),
     folder layout and legacy flat layout both, sorted by slug."""
     folder = Path(folder)
     if not folder.is_dir():
         return []
-    out = [p for p in folder.glob("*.md") if p.is_file() and not _skip_name(p.name)]
+    out = [p for p in folder.glob("*.md") if _is(p, Path.is_file) and not _skip_name(p.name)]
     for d in folder.iterdir():
-        if d.is_dir() and d.name not in NOT_DIRS and not _skip_name(d.name):
+        if _is(d, Path.is_dir) and d.name not in NOT_DIRS and not _skip_name(d.name):
             note = d / f"{d.name}.md"
-            if note.is_file():
+            if _is(note, Path.is_file):
                 out.append(note)
     return sorted(out, key=lambda p: (p.stem.lower(), len(p.parts)))
 
