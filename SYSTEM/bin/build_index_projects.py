@@ -4,7 +4,7 @@
 The section between the markers
     <!-- projects:auto:start -->  …  <!-- projects:auto:end -->
 is rewritten from every project note's own frontmatter + the first paragraph
-of its `## Now & next` (03 Projects/*.md live/pending, 03 Projects/archive/
+of its `## Now & next` (03 Projects/<slug>/<slug>.md live/pending, 03 Projects/archive/
 done). Hand prose above/below the markers is untouched. This is the
 "downward views are generated, never hand-maintained" rule applied to the
 index itself — it removes the duplicated status
@@ -30,6 +30,8 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent.parent
 FOLDERS = json.loads((Path(__file__).resolve().parent / "kb-folders.json").read_text())
 PROJECTS = ROOT / FOLDERS["projects"]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kb_projects import project_notes  # noqa: E402  (<slug>/<slug>.md layout)
 INDEX = ROOT / "index.md"
 START, END = "<!-- projects:auto:start -->", "<!-- projects:auto:end -->"
 NOW_WORDS = 60  # words of Now & next quoted per live/pending project
@@ -100,9 +102,7 @@ def _collect() -> dict[str, list[str]]:
     for folder, want_done in ((PROJECTS, False), (PROJECTS / "archive", True)):
         if not folder.is_dir():
             continue
-        for path in sorted(folder.glob("*.md")):
-            if path.name.endswith(" TEMPLATE.md") or path.name == "index.md":
-                continue
+        for path in project_notes(folder):
             fm, body = _fm_and_body(path)
             if fm.get("type") != "project":
                 continue
@@ -130,7 +130,7 @@ def _block() -> str:
         "**Live:**",
         *(g["live"] or ["- _none_"]),
         "",
-        "**Done** (archived in `03 Projects/archive/`):",
+        f"**Done** (archived in `{FOLDERS['projects']}/archive/<slug>/`):",
         *(g["done"] or ["- _none_"]),
         END,
     ]

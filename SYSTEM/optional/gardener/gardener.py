@@ -571,6 +571,22 @@ def run_lint(vault: Path) -> tuple[int, list[str], str]:
     return res.returncode, fails, res.stdout + res.stderr
 
 
+COVERAGE_FAIL_RE = re.compile(r"^FAIL\s+coverage: ")
+
+
+def coverage_is_raw_only(vault: Path) -> bool:
+    """True when every frontmatter-coverage issue is on a raw/ file. raw/ is
+    append-only to the gardener (the guardrails reject any edit there), so an LLM
+    call on such a finding can only be wasted: raw files get frontmatter by hand
+    or with SYSTEM/bin/add_missing_frontmatter.py. Needs uv; False when unsure."""
+    if shutil.which("uv") is None:
+        return False
+    res = subprocess.run(["uv", "run", "python", "SYSTEM/bin/validate_frontmatter.py", "--coverage"],
+                         cwd=str(vault), capture_output=True, text=True)
+    issues = [ln for ln in res.stdout.splitlines() if ": " in ln and not ln.startswith("frontmatter coverage:")]
+    return bool(issues) and all(ln.startswith("raw/") for ln in issues)
+
+
 def do_lint(vault: Path, budget: Budget) -> dict:
     rc_before, fails_before, out_before = run_lint(vault)
 
@@ -590,6 +606,13 @@ def do_lint(vault: Path, budget: Budget) -> dict:
     # Whatever FAIL lines the generators didn't cover go to the LLM (capped).
     remaining_fails = [ln for ln in fails_before
                        if not any(p.search(ln) for p, _ in MECHANICAL_FIX_MAP)]
+    # Raw-only frontmatter coverage is out of the gardener's reach (raw/ is
+    # append-only to it): report it, don't spend an LLM call on it.
+    skipped = [ln for ln in remaining_fails if COVERAGE_FAIL_RE.match(ln)]
+    if skipped and coverage_is_raw_only(vault):
+        remaining_fails = [ln for ln in remaining_fails if ln not in skipped]
+    else:
+        skipped = []
 
     cap = STAGE_LLM_CAPS["lint"]
     calls = 0
@@ -616,6 +639,8 @@ def do_lint(vault: Path, budget: Budget) -> dict:
         "fail_lines_before": fails_before, "fail_lines_after": fails_after,
         "mechanical_fixes": fixed_by, "llm_fixes": llm_fixed, "rejections": rejections,
         "llm_calls": calls,
+        "skipped_raw_only": [f"{ln} (raw/ only: add frontmatter by hand or with "
+                             "SYSTEM/bin/add_missing_frontmatter.py --write)" for ln in skipped],
     }
 
 
@@ -778,6 +803,8 @@ def build_digest_block(display_vault: Path, run_result: dict) -> str:
             lines.append(f"- lint FAILs: {s.get('fails_before')} -> {s.get('fails_after')}")
             lines.append(f"- mechanical fixes: {', '.join(s.get('mechanical_fixes', [])) or '(none)'}")
             lines.append(f"- narrow LLM fixes: {len(s.get('llm_fixes', []))}")
+            for skip in s.get("skipped_raw_only", []):
+                lines.append(f"- left for you: {skip}")
         elif s["name"] == "inbox":
             lines.append(f"- root items found: {', '.join(s.get('items_found', [])) or '(none)'}")
             lines.append(f"- filed this run: {', '.join(f['item'] for f in s.get('filed', [])) or '(none)'}")

@@ -14,8 +14,8 @@ cd "$_BIN/../.."   # vault root
 . "$_BIN/kb-folders.sh"
 
 viol=0 checked=0
-for f in "$KB_PROJECTS"/*.md; do
-  [ -e "$f" ] || continue
+for f in "$KB_PROJECTS"/*.md "$KB_PROJECTS"/*/*.md; do
+  kb_is_project_note "$f" "$KB_PROJECTS" || continue   # <slug>/<slug>.md (or legacy flat)
   case "$f" in *TEMPLATE*|*/index.md) continue ;; esac
   status="$(awk '/^---$/{c++; next} c==1 && /^status:/{sub(/^status:[[:space:]]*/,""); sub(/[[:space:]]+#.*$/,""); print; exit} c==2{exit}' "$f")"
   [ "$status" = "active" ] || continue

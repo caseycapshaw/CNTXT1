@@ -3,7 +3,8 @@
 # Checks: (1) root inbox clean, (2) all wikilinks resolve (incl. aliases),
 # (3) index complete, (4) 05 concepts/03 Projects/02 Areas/01 Horizons/04 People/Skills
 # carry frontmatter, (5) concepts + projects + areas + horizons carry a
-# non-empty description:, (6) attachments owned, (7) no stray non-.md files
+# non-empty description:, (6) attachments owned, (6a) every project note in
+# its own folder (03 Projects/<slug>/<slug>.md), (7) no stray non-.md files
 # in note folders, (8) index Quick map fits the SessionStart injection
 # budget, (9) Pydantic frontmatter schema validation, (10) every active
 # project has an open next action, (11) registered role digests under their
@@ -88,9 +89,23 @@ for e in *; do
 done
 if [ ${#inbox[@]} -eq 0 ]; then ok "root inbox clean"; else bad "root inbox has un-triaged items:"; for i in "${inbox[@]}"; do note "$i"; done; fi
 
+# A path under 03 Projects counts as a note only when it is a project note
+# (<slug>/<slug>.md, or legacy flat <slug>.md — check 6a reports those); trails
+# and other files inside a project folder are not. Paths elsewhere always pass.
+# (The link-target loop adds trails back explicitly.)
+proj_note_ok() {
+  case "$1" in
+    "$KB_PROJECTS"/trails/*) return 1 ;;
+    "$KB_PROJECTS"/archive/*) kb_is_project_note "$1" "$KB_PROJECTS/archive" ;;
+    "$KB_PROJECTS"/*) kb_is_project_note "$1" "$KB_PROJECTS" ;;
+    *) return 0 ;;
+  esac
+}
+
 # ---- content files (exclude template files) ------------------------------
 files=()
-for f in "$KB_CONCEPTS"/*.md "$KB_PROJECTS"/*.md "$KB_PROJECTS"/archive/*.md "$KB_AREAS"/*.md "$KB_AREAS"/Assets/*.md "$KB_HORIZONS"/*.md "$KB_HORIZON_GOALS"/*.md Skills/*/*.md "$KB_PEOPLE"/*.md index.md; do
+for f in "$KB_CONCEPTS"/*.md "$KB_PROJECTS"/*.md "$KB_PROJECTS"/*/*.md "$KB_PROJECTS"/archive/*.md "$KB_PROJECTS"/archive/*/*.md "$KB_AREAS"/*.md "$KB_AREAS"/Assets/*.md "$KB_HORIZONS"/*.md "$KB_HORIZON_GOALS"/*.md Skills/*/*.md "$KB_PEOPLE"/*.md index.md; do
+  proj_note_ok "$f" || continue   # 03 Projects: only <slug>/<slug>.md (or legacy flat) notes
   [ -e "$f" ] || continue
   skip_index_or_template "$f" && continue
   files+=("$f")
@@ -98,7 +113,8 @@ done
 
 # ---- valid wikilink-name set (canonical names + aliases + outside anchors) ----
 valid="$(mktemp)"
-for f in "$KB_CONCEPTS"/*.md "$KB_PROJECTS"/*.md "$KB_PROJECTS"/archive/*.md "$KB_PROJECTS"/trails/*.md "$KB_AREAS"/*.md "$KB_AREAS"/Assets/*.md "$KB_AREAS"/trails/*.md "$KB_HORIZONS"/*.md "$KB_HORIZON_GOALS"/*.md excalidraw/*.md; do
+for f in "$KB_CONCEPTS"/*.md "$KB_PROJECTS"/*.md "$KB_PROJECTS"/*/*.md "$KB_PROJECTS"/archive/*.md "$KB_PROJECTS"/archive/*/*.md "$KB_PROJECTS"/trails/*.md "$KB_AREAS"/*.md "$KB_AREAS"/Assets/*.md "$KB_AREAS"/trails/*.md "$KB_HORIZONS"/*.md "$KB_HORIZON_GOALS"/*.md excalidraw/*.md; do
+  case "$f" in "$KB_PROJECTS"/trails/*) ;; *) proj_note_ok "$f" || continue ;; esac   # trails are link targets too
   [ -e "$f" ] || continue
   skip_index_or_template "$f" && continue
   # Goals/index.md is registered via aliases: [goals], never as [[index]]
@@ -143,7 +159,8 @@ if [ ! -s "$broken" ]; then ok "all wikilinks resolve"; else bad "broken wikilin
 
 # ---- 3. Index completeness ----------------------------------------------
 missing=""
-for f in "$KB_CONCEPTS"/*.md "$KB_PROJECTS"/*.md "$KB_PROJECTS"/archive/*.md "$KB_AREAS"/*.md "$KB_AREAS"/Assets/*.md "$KB_HORIZONS"/*.md "$KB_HORIZON_GOALS"/*.md; do
+for f in "$KB_CONCEPTS"/*.md "$KB_PROJECTS"/*.md "$KB_PROJECTS"/*/*.md "$KB_PROJECTS"/archive/*.md "$KB_PROJECTS"/archive/*/*.md "$KB_AREAS"/*.md "$KB_AREAS"/Assets/*.md "$KB_HORIZONS"/*.md "$KB_HORIZON_GOALS"/*.md; do
+  proj_note_ok "$f" || continue   # 03 Projects: only <slug>/<slug>.md (or legacy flat) notes
   [ -e "$f" ] || continue   # skip the literal glob when a dir is empty (else slug becomes '*')
   skip_index_or_template "$f" && continue
   slug="$(basename "$f" .md)"
@@ -154,7 +171,8 @@ if [ -z "$missing" ]; then ok "index lists every concept + project + area + hori
 
 # ---- 4. Frontmatter present ---------------------------------------------
 fm_fail=""
-for f in "$KB_CONCEPTS"/*.md "$KB_PROJECTS"/*.md "$KB_PROJECTS"/archive/*.md "$KB_AREAS"/*.md "$KB_AREAS"/Assets/*.md "$KB_HORIZONS"/*.md "$KB_HORIZON_GOALS"/*.md "$KB_PEOPLE"/*.md Skills/*/*.md; do
+for f in "$KB_CONCEPTS"/*.md "$KB_PROJECTS"/*.md "$KB_PROJECTS"/*/*.md "$KB_PROJECTS"/archive/*.md "$KB_PROJECTS"/archive/*/*.md "$KB_AREAS"/*.md "$KB_AREAS"/Assets/*.md "$KB_HORIZONS"/*.md "$KB_HORIZON_GOALS"/*.md "$KB_PEOPLE"/*.md Skills/*/*.md; do
+  proj_note_ok "$f" || continue   # 03 Projects: only <slug>/<slug>.md (or legacy flat) notes
   [ -e "$f" ] || continue   # skip literal glob for empty dirs
   case "$f" in *TEMPLATE*|*" Index.md") continue ;; esac
   skip_index_or_template "$f" && continue
@@ -164,7 +182,8 @@ if [ -z "$fm_fail" ]; then ok "concepts/Projects/Areas/Horizons/People/Skills al
 
 # ---- 5. description: present on concepts + projects --------------------
 desc_fail=""
-for f in "$KB_CONCEPTS"/*.md "$KB_PROJECTS"/*.md "$KB_PROJECTS"/archive/*.md "$KB_AREAS"/*.md "$KB_AREAS"/Assets/*.md "$KB_HORIZONS"/*.md "$KB_HORIZON_GOALS"/*.md; do
+for f in "$KB_CONCEPTS"/*.md "$KB_PROJECTS"/*.md "$KB_PROJECTS"/*/*.md "$KB_PROJECTS"/archive/*.md "$KB_PROJECTS"/archive/*/*.md "$KB_AREAS"/*.md "$KB_AREAS"/Assets/*.md "$KB_HORIZONS"/*.md "$KB_HORIZON_GOALS"/*.md; do
+  proj_note_ok "$f" || continue   # 03 Projects: only <slug>/<slug>.md (or legacy flat) notes
   [ -e "$f" ] || continue
   skip_index_or_template "$f" && continue
   awk '/^---$/{c++; next} c==1 && /^description:[[:space:]]*[^[:space:]]/{found=1} c==2{exit} END{exit !found}' "$f" || desc_fail="$desc_fail $f"
@@ -182,13 +201,24 @@ for e in attachments/*; do
   name="$(basename "$e")"
   case " $att_standing " in *" $name "*) continue ;; esac
   if [ ! -d "$e" ]; then att_fail="$att_fail $name(loose-file)"; continue; fi
-  if [ -e "$KB_CONCEPTS/$name.md" ] || [ -e "$KB_PROJECTS/$name.md" ] || [ -e "$KB_PROJECTS/archive/$name.md" ] \
+  if [ -e "$KB_CONCEPTS/$name.md" ] || [ -e "$KB_PROJECTS/$name/$name.md" ] || [ -e "$KB_PROJECTS/archive/$name/$name.md" ] \
+     || [ -e "$KB_PROJECTS/$name.md" ] || [ -e "$KB_PROJECTS/archive/$name.md" ] \
      || [ -e "$KB_AREAS/$name.md" ] || [ -e "$KB_AREAS/Assets/$name.md" ] || [ -e "$KB_HORIZONS/$name.md" ] \
      || [ -e "$KB_HORIZON_GOALS/$name.md" ] \
      || ls Skills/*/"$name".md >/dev/null 2>&1 || grep -qE "^aliases:.*[\[, ]$name[,\]]" Skills/*/*.md 2>/dev/null || [ -e "$KB_PEOPLE/$name.md" ] || [ -e "Agents/$name.md" ]; then continue; fi
   att_fail="$att_fail $name(no-owning-note)"
 done
 if [ -z "$att_fail" ]; then ok "attachments all owned (slug-named folders, no loose files)"; else bad "attachments not owned by a note:"; for m in $att_fail; do note "$m"; done; fi
+
+# ---- 6a. Every project is a folder -------------------------------------------
+# A project note lives at 03 Projects/<slug>/<slug>.md (done ones under archive/
+# the same way). A flat <slug>.md is a note that never moved:
+# SYSTEM/bin/project_to_folder.py --all --write moves them.
+flat=()
+for f in "$KB_PROJECTS"/*.md "$KB_PROJECTS"/archive/*.md; do
+  kb_is_project_note "$f" "$(dirname "$f")" && flat+=("$f")
+done
+if [ ${#flat[@]} -eq 0 ]; then ok "every project note lives in its own folder (<slug>/<slug>.md)"; else bad "project notes not in their folder (move with SYSTEM/bin/project_to_folder.py --all --write):"; for m in "${flat[@]}"; do note "$m"; done; fi
 
 # ---- 7. No stray non-markdown files in note folders -----------------------
 # Leftover .tmp/.bak/editor droppings in content folders are invisible to the

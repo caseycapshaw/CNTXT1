@@ -10,11 +10,11 @@ metadata:
   tools: "bash (wc/awk/grep/rg), ssh <other-machine> (if you run more than one), SYSTEM/bin/lint.sh, SYSTEM/bin/build-link-map.sh, SYSTEM/bin/cap_check.py"
   owner: "{{NAME}}"
   status: active
-  version: "1.0"
+  version: "1.1"
   tags: [check, kb-meta]
   aliases: [Optimize the knowledge base, Optimize the KB, KB efficiency pass, Tune the knowledge base, KB kernel pass, optimize-the-knowledge-base]
   summary: Profile the KB like an OS (boot cost, paging, scheduler, log, GC, hook parity), record the gauges, then cut only what a number justifies.
-  updated: 2026-09-28
+  updated: 2026-12-08
 ---
 
 
@@ -67,7 +67,7 @@ table from steps 1–4.
 3. **Paging — where the bytes live inside the big notes.**
    ```bash
    find "03 Projects" "05 concepts" -maxdepth 2 -name "*.md" -exec wc -c {} + | sort -rn | head -8
-   awk '/^## /{if(h)printf "%7d  %s\n",n,h;h=$0;n=0;next}{n+=length($0)+1}END{printf "%7d  %s\n",n,h}' "03 Projects/<biggest>.md" | sort -rn | head
+   awk '/^## /{if(h)printf "%7d  %s\n",n,h;h=$0;n=0;next}{n+=length($0)+1}END{printf "%7d  %s\n",n,h}' "03 Projects/<biggest>/<biggest>.md" | sort -rn | head
    grep -h '^updated:' 05 concepts/*.md | awk '{print substr($2,1,7)}' | sort | uniq -c   # concept freshness by month
    ```
    A `## Now & next` or `## Milestones` measured in tens of KB is history

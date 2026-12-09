@@ -26,6 +26,8 @@ HORIZONS = REPO_ROOT / _FOLDERS["horizons"]
 GOALS_DIR = REPO_ROOT / _FOLDERS["horizon_goals"]
 AREAS = REPO_ROOT / _FOLDERS["areas"]
 PROJECTS = REPO_ROOT / _FOLDERS["projects"]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kb_projects import project_notes  # noqa: E402  (<slug>/<slug>.md layout)
 MARKER = "<!-- generated -->"
 STAMP_PREFIX = "_Generated:"
 TOOL = "build_horizon_serves.py"
@@ -61,6 +63,8 @@ def _serves_slugs(data: dict) -> list[str]:
 def _notes(folder: Path) -> list[Path]:
     if not folder.is_dir():
         return []
+    if folder in (PROJECTS, PROJECTS / "archive"):
+        return project_notes(folder)
     return sorted(
         p for p in folder.glob("*.md")
         if not p.name.endswith(" TEMPLATE.md")

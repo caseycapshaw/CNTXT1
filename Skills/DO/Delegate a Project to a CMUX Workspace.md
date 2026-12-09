@@ -6,15 +6,15 @@ frequency: per-project
 tools: ["cmux", "Claude Code", "git"]
 owner: "{{NAME}}"
 status: active
-version: "1.0"
+version: "1.1"
 tags: [do, kb-meta]
 aliases: ["Delegate a project to a CMUX workspace", "Delegate to a workspace", "Spin up a CMUX workspace", "Delegate a project", "delegate-a-project-to-a-cmux-workspace", "Delegate an Initiative to a CMUX Workspace", "Delegate an initiative to a CMUX workspace", "Delegate an initiative"]
 summary: Hands a whole task/project to its own CMUX workspace (own repo/worktree, own agent) kicked off against the shared 03 Projects/ note.
-updated: 2026-09-28
+updated: 2026-12-08
 author_type: script
 ---
 
-> _Generated from `.claude/skills/delegate-a-project-to-a-cmux-workspace/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-09-28_
+> _Generated from `.claude/skills/delegate-a-project-to-a-cmux-workspace/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
 
 # Skill — Delegate a project to a CMUX workspace
 
@@ -22,7 +22,7 @@ author_type: script
 > CMUX workspace (own repo/worktree, own agent) · **Frequency:** per-project ·
 > **Tools:** `cmux` CLI, Claude Code, git, the project note
 > **Outcome:** a dedicated, colour-coded CMUX workspace running its own Claude
-> Code on the right `--cwd`, kicked off against an `03 Projects/<slug>.md` note
+> Code on the right `--cwd`, kicked off against an `03 Projects/<slug>/<slug>.md` note
 > that is the shared source of truth — with the dispatch recorded back in that note.
 > **Model:** orchestrator — a capable model (Claude Code lead); delegated
 > workspace agent — a capable or cheaper model by task weight.
@@ -80,11 +80,11 @@ delegated workspace's `backlog.md`.
 6. **Kick it off with a one-line brief** that points at the vault note as its
    source of truth and demands a sentinel on completion. **One line, no newlines:**
    ```bash
-   cmux send --surface "$LEAD" "Read <vault>/03 Projects/<slug>.md; execute its Now-and-next; write decisions/actions back to that note; end with: DONE: <slug> | <summary>"
+   cmux send --surface "$LEAD" "Read <vault>/03 Projects/<slug>/<slug>.md; execute its Now-and-next; write decisions/actions back to that note; end with: DONE: <slug> | <summary>"
    cmux send-key --surface "$LEAD" enter
    ```
 7. **Record the dispatch in the vault** *(this is the round-trip — do not skip)* —
-   in `03 Projects/<slug>.md` add a dated Milestone ("delegated to CMUX workspace
+   in `03 Projects/<slug>/<slug>.md` add a dated Milestone ("delegated to CMUX workspace
    `<slug>` on `<cwd>`, <date>") and any `#action`s you're now waiting on.
 8. **Coordinate to completion** (event-driven, not busy-poll, but bounded by a
    timeout — the notification can fire before the listener attaches, a real race
@@ -105,7 +105,7 @@ delegated workspace's `backlog.md`.
 
 ## Gotchas / rules
 - **State lives in the vault, not the workspace.** A CMUX workspace is disposable;
-  if the plan/result isn't written into `03 Projects/<slug>.md`, it's lost on
+  if the plan/result isn't written into `03 Projects/<slug>/<slug>.md`, it's lost on
   teardown. Step 7 + step 9 are the whole point.
 - **`send` types; `send-key enter` submits.** A `send` with no follow-up `enter`
   leaves the prompt unsent. **Never put a `\n` inside a `send`** — each newline
@@ -127,7 +127,7 @@ delegated workspace's `backlog.md`.
 
 ## Done when
 - [ ] A dedicated CMUX workspace is running its own Claude Code on the right `--cwd`, kicked off against the project note.
-- [ ] The dispatch (and, at close, the outcome) is written back into `03 Projects/<slug>.md`.
+- [ ] The dispatch (and, at close, the outcome) is written back into `03 Projects/<slug>/<slug>.md`.
 - [ ] The `DONE:` sentinel was confirmed via `read-screen` (not assumed from a notification).
 
 ## Related

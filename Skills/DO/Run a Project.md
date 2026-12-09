@@ -6,28 +6,31 @@ frequency: ad-hoc
 tools: ["Write", "Edit", "Read"]
 owner: "{{NAME}}"
 status: active
-version: "1.0"
+version: "1.1"
 tags: [do, kb-meta]
 aliases: ["Run a project", "Run an initiative", "Run an Initiative", "Start an initiative", "Start a project", "Close a project", "Open a project", "run-a-project"]
 summary: Opens, updates, or closes a 03 Projects/ note that carries a multi-action workstream from start to done.
-updated: 2026-09-28
+updated: 2026-12-08
 author_type: script
 ---
 
-> _Generated from `.claude/skills/run-a-project/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-09-28_
+> _Generated from `.claude/skills/run-a-project/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
 
 # Skill — Run a project
 
 > **When:** a goal is bigger than a single `#action` — multiple actions over
-> time, accreting decisions and state · **Outcome:** one project note in
-> `03 Projects/` that carries the whole workstream from open to done
+> time, accreting decisions and state · **Outcome:** one project folder
+> `03 Projects/<slug>/` whose note `<slug>.md` carries the whole workstream from open to done
 > **Design note:** projects keep concept mechanics (`type: project`
 > frontmatter, evergreen Now & next) but live in their own top-level folder
 > for Obsidian-view prominence. Conventions in [[SCHEMA]].
 
 ## Start
 
-1. Copy `03 Projects/Project TEMPLATE.md` → `03 Projects/<kebab-slug>.md`.
+1. Create the folder `03 Projects/<kebab-slug>/` and copy `03 Projects/Project TEMPLATE.md`
+   into it as `<kebab-slug>.md` (the note keeps the slug, so `[[<kebab-slug>]]` resolves).
+   Every supporting file (drafts, working notes, exports) goes in the same folder; a
+   supporting `.md` there is `type: note` + `of: "[[<kebab-slug>]]"`.
 2. Fill frontmatter (`status: active`, `started:` today, required `area:`)
    and the **Outcome** line — if you can't state "done" in two lines, it
    isn't a project yet. Optional `serves:` → a `type: goal` note when the
@@ -57,10 +60,11 @@ author_type: script
 3. Distill any durable knowledge into the relevant concept(s) if it isn't
    already there. The project note is the permanent record — never
    delete it.
-4. **Archive it:** `git mv` the note to `03 Projects/archive/` (done
-   projects live there; live + paused ones stay at `03 Projects/` top
-   level), then regenerate the link map (`SYSTEM/bin/build-link-map.sh` —
-   wikilinks keep resolving, only the path changes).
+4. **Archive it:** `git mv` the project's whole folder to
+   `03 Projects/archive/<slug>/` (note and files together; done projects
+   live there, live + paused ones stay at the `03 Projects/` top level), then
+   regenerate the link map (`SYSTEM/bin/build-link-map.sh` — wikilinks keep
+   resolving, only the path changes).
 5. Move its `index.md` entry from the live line/list to the section's Done
    line. Log the close in `SYSTEM/log.md`.
 
@@ -74,13 +78,13 @@ author_type: script
 - **Don't let Now & next become a diary** — it's rewritten state; history
   belongs in Decisions/Milestones.
 - A concept that turns out to be goal-shaped converts by `git mv` into
-  `03 Projects/` + frontmatter swap to `type: project` + the missing
+  `03 Projects/<slug>/<slug>.md` (its own folder) + frontmatter swap to `type: project` + the missing
   sections + link-map regen (wikilinks are basename-based, so existing links
   keep resolving).
 
 ## Done when
 
-- [ ] Project note exists in `03 Projects/` with `type: project` frontmatter and a two-line Outcome.
+- [ ] Project note exists at `03 Projects/<slug>/<slug>.md` with `type: project` frontmatter and a two-line Outcome; lint check 6a passes.
 - [ ] Listed in `index.md` (Quick map live line + Projects section).
 - [ ] At least one `#action` seeded inline.
 - [ ] Link map regenerated; `SYSTEM/log.md` entry appended.

@@ -25,11 +25,11 @@ essence, not live status — that lives in each note + the generated Projects se
 ## Horizons (H3–H5 — `01 Horizons/`)
 Orientation above the areas: [[goals]] (1–2 year outcomes, one note each in `01 Horizons/Goals/`, built from [`Goal TEMPLATE.md`](01%20Horizons/Goals/Goal%20TEMPLATE.md)) · [[vision]] (3–5 years) · [[purpose-principles]] (the why). Chained to areas and projects by frontmatter up-links only — the downward views are generated. Method: [[gtd]].
 
-## Projects (goal-directed workstreams — one note each in `03 Projects/`)
+## Projects (goal-directed workstreams — one folder each, `03 Projects/<slug>/<slug>.md`)
 Finite outcomes with a genuine endpoint (the endpoint test), spanning multiple actions over time. Built from [`Project TEMPLATE.md`](03%20Projects/Project%20TEMPLATE.md), run via [[Run a Project]]; `03 Projects/` is a **structural folder, not an inbox item**. Actions stay inline in each note and aggregate to [[Actions]].
 
 <!-- projects:auto:start -->
-_Generated 2026-09-28 by `SYSTEM/bin/build_index_projects.py` from each note's frontmatter + first paragraph of Now & next — do not hand-edit between the markers. Live/done ordered by `updated:`._
+_Generated 2026-12-08 by `SYSTEM/bin/build_index_projects.py` from each note's frontmatter + first paragraph of Now & next — do not hand-edit between the markers. Live/done ordered by `updated:`._
 
 **Pending** (opened but not yet actively worked — waiting on a trigger):
 - _none_
@@ -37,7 +37,7 @@ _Generated 2026-09-28 by `SYSTEM/bin/build_index_projects.py` from each note's f
 **Live:**
 - _none_
 
-**Done** (archived in `03 Projects/archive/`):
+**Done** (archived in `03 Projects/archive/<slug>/`):
 - _none_
 <!-- projects:auto:end -->
 

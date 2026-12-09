@@ -35,6 +35,18 @@ import sys
 from pathlib import Path
 
 VAULT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kb_projects import PROJECTS, project_notes  # noqa: E402
+
+
+def _expand(glob: str) -> list:
+    """Paths for one config glob. "<projects>/*.md" means the project notes, which
+    live at <projects>/<slug>/<slug>.md (kb_projects.py), not the flat glob."""
+    if glob == f"{PROJECTS}/*.md":
+        return project_notes(VAULT / PROJECTS)
+    return sorted(VAULT.glob(glob))
+
+
 CONFIG = Path(__file__).resolve().parent / "cap_config.json"
 
 
@@ -148,7 +160,7 @@ def main() -> int:
         for sec in cfg.get("sections", []):
             heading, cap = sec["heading"], int(sec["cap_words"])
             for glob in sec.get("globs", []):
-                for path in sorted(VAULT.glob(glob)):
+                for path in _expand(glob):
                     if path.name.endswith(" TEMPLATE.md"):
                         continue
                     res = check_section(path, heading, cap)

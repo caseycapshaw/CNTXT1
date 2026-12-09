@@ -196,7 +196,7 @@ class ConceptFrontmatter(RelationsMixin, AuthorshipMixin):
 
 
 class ProjectFrontmatter(RelationsMixin, AuthorshipMixin):
-    """Frontmatter schema for 03 Projects/*.md — GTD H1: goal-directed
+    """Frontmatter schema for 03 Projects/<slug>/<slug>.md (and archive/<slug>/) — GTD H1: goal-directed
     workstreams with a genuine endpoint (the endpoint test) and a lifecycle
     status. `pending` = the Someday/Maybe bucket (opened, waiting on a
     trigger; exempt from the next-action audit like `paused`). Live projects
@@ -413,7 +413,7 @@ class RawFrontmatter(RelationsMixin, AuthorshipMixin):
 
 class NoteFrontmatter(RelationsMixin, AuthorshipMixin):
     """A supporting note inside an owner's folder (an area's graduated working
-    folder, an agent's working-data folder, a concept's sibling folder):
+    folder, an agent's working-data folder, a project's folder, a concept's sibling folder):
     `type: note` plus `of:` — the wikilink to the owning note."""
 
     type: Literal["note"] = "note"

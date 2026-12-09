@@ -13,7 +13,7 @@ tmp="$(mktemp)"
 
 emit() { printf '| `[[%s]]` | `%s` |\n' "$1" "$2" >> "$tmp"; }
 
-# Concepts / Projects: slug = filename (TEMPLATE files skipped), plus any
+# Concepts / Areas / trails: slug = filename (TEMPLATE files skipped), plus any
 # aliases: [a, b] in frontmatter (e.g. a renamed note keeps its old slug
 # resolvable — renames without aliases silently strand every inbound link).
 collect_simple() {
@@ -23,6 +23,19 @@ collect_simple() {
     case "$f" in *TEMPLATE*|*/index.md) continue ;; esac
     emit "$(basename "$f" .md)" "$f"
     local a
+    while IFS= read -r a; do
+      [ -n "$a" ] && emit "$a" "$f"
+    done < <(extract_aliases "$f")
+  done
+}
+
+# Projects: <dir>/<slug>/<slug>.md (or a legacy flat <dir>/<slug>.md), plus
+# aliases. Other .md inside a project folder are supporting files, not targets.
+collect_projects() {
+  local dir="$1" f a
+  for f in "$dir"/*.md "$dir"/*/*.md; do
+    kb_is_project_note "$f" "$dir" || continue
+    emit "$(basename "$f" .md)" "$f"
     while IFS= read -r a; do
       [ -n "$a" ] && emit "$a" "$f"
     done < <(extract_aliases "$f")
@@ -73,8 +86,8 @@ collect_skills() {
 } > "$tmp"
 
 collect_simple "$KB_CONCEPTS"
-collect_simple "$KB_PROJECTS"
-collect_simple "$KB_PROJECTS/archive"
+collect_projects "$KB_PROJECTS"
+collect_projects "$KB_PROJECTS/archive"
 collect_simple "$KB_PROJECTS/trails"   # optional trail siblings (cap_overflow.py)
 collect_simple "$KB_AREAS"
 collect_simple "$KB_AREAS/Assets"

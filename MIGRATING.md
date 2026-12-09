@@ -82,23 +82,25 @@ Back up first (`git status` clean, or copy the folder). Then pick your mode.
    `review:` + `reviewed:`). Apply the endpoint test to your old initiatives: anything
    that can never be "done" is really an **area** — `git mv` it into `02 Areas/` and
    swap the frontmatter (wikilinks are basename-based, so links don't break).
-2. **Horizons** (optional): fill the `01 Horizons/` stubs, or leave the placeholders.
-3. **Index.** `index.md` gains marker pairs for generated sections — copy them from
+2. **Project folders.** Every project is a folder (`03 Projects/<slug>/<slug>.md`):
+   `python3 SYSTEM/bin/project_to_folder.py --all` (dry run), then `--all --write`.
+3. **Horizons** (optional): fill the `01 Horizons/` stubs, or leave the placeholders.
+4. **Index.** `index.md` gains marker pairs for generated sections — copy them from
    the kit's `index.md` (`<!-- projects:auto:start/end -->`, `areas:`, `concepts:`);
    the generators fill them.
-4. **Contacts.** Add `<!-- generated -->` below the hand-written part of
+5. **Contacts.** Add `<!-- generated -->` below the hand-written part of
    `05 concepts/contacts.md` (the vendor/service directory generates there).
-5. **Regenerate and lint:**
+6. **Regenerate and lint:**
    ```
    SYSTEM/bin/build-link-map.sh
    SYSTEM/bin/regen-all.sh
    SYSTEM/bin/lint.sh              # exit 0 = green
    LINT_STRICT=1 SYSTEM/bin/lint.sh
    ```
-6. **Sweep for stale prose** (SCHEMA § Rename/convention-change hygiene):
+7. **Sweep for stale prose** (SCHEMA § Rename/convention-change hygiene):
    `rg -i 'Knowledge/|initiative' -g '!SYSTEM/log.md'` and fix any hit — keep
    historical log/raw text as it was.
-7. **Obsidian:** reopen the vault; the old `Knowledge/` folder is gone, so re-pin any
+8. **Obsidian:** reopen the vault; the old `Knowledge/` folder is gone, so re-pin any
    bookmarks. If you used the optional automation from `~/.claude/hooks/`, re-copy
    the updated scripts from `SYSTEM/optional/automation/` (they now write to
    `00 daily/`).

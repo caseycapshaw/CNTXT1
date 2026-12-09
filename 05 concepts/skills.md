@@ -43,7 +43,7 @@ Skills for maintaining the knowledge base itself — always useful, ship with th
 | [[Keep Machinery Vendor-Portable]] | building or modifying lint, caps, rituals, hooks, or scheduled jobs | RULE — every enforced guarantee lives at a vendor-independent tier; harnesses accelerate, never solely carry; script failures are declared, never imitated |
 | [[Create an Excalidraw diagram]] | need a diagram / visual in the vault *(optional)* | zero-dep `SYSTEM/bin/excalidraw.py` (spec→file) or Mermaid by hand; text ids ≤8 chars or the mirror breaks |
 | [[Create Directory Dashboard]] | a content folder needs a live frontmatter table in Obsidian *(optional)* | one `.base` file per folder (Obsidian Bases); self-relative filter, columns = schema fields; human counterpart to the generated `index.md` |
-| [[Delegate a Project to a CMUX Workspace]] | a project is ready to run in its own repo context *(optional, needs CMUX)* | workspace-level delegation; state round-trips through `03 Projects/<slug>.md`, not the runtime tool |
+| [[Delegate a Project to a CMUX Workspace]] | a project is ready to run in its own repo context *(optional, needs CMUX)* | workspace-level delegation; state round-trips through `03 Projects/<slug>/<slug>.md`, not the runtime tool |
 | [[Spawn subagent panes in a CMUX workspace]] | one task fans out into concurrent sub-tasks *(optional, needs CMUX)* | pane-level fan-out; four-verb loop (send/send-key/read-screen/close-surface) + `DONE:` sentinel |
 
 ## 🛠️ Dev

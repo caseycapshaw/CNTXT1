@@ -9,6 +9,25 @@ KB_PROJECTS="03 Projects"
 KB_PEOPLE="04 People"
 KB_CONCEPTS="05 concepts"
 
+# Is <file> a project note directly under <dir> ("$KB_PROJECTS" or "$KB_PROJECTS/archive")?
+# Notes live at <dir>/<slug>/<slug>.md; a legacy flat <dir>/<slug>.md still counts
+# (lint check 6a reports it). Loops glob both shapes and skip the rest:
+#   for f in "$KB_PROJECTS"/*.md "$KB_PROJECTS"/*/*.md; do kb_is_project_note "$f" "$KB_PROJECTS" || continue
+# Same rule as kb_projects.py; keep the two in step.
+kb_is_project_note() {
+  local f="$1" rel n d
+  [ -f "$f" ] || return 1
+  rel="${f#"$2"/}"; n="$(basename "$rel")"
+  case "$rel" in *.sync-conflict-*|*/.*|.*) return 1 ;; *.md) ;; *) return 1 ;; esac   # .md only; never conflict copies or hidden files
+  case "$rel" in
+    */*/*) return 1 ;;
+    */*) d="${rel%%/*}"
+         case "$d" in archive|trails) return 1 ;; esac
+         [ "$n" = "$d.md" ] ;;
+    *) case "$n" in index.md|*" TEMPLATE.md") return 1 ;; esac ;;
+  esac
+}
+
 # Emit one alias per line from a note's frontmatter. Understands both
 # `aliases: [a, b]` and YAML block lists (`aliases:\n  - a`). The old
 # grep -m1 + strip-brackets parser treated a block list's `aliases:` key

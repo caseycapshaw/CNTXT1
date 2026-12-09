@@ -10,7 +10,7 @@ metadata:
   tools: "Read, Write, Grep, Bash (link-map regen)"
   owner: "{{NAME}}"
   status: active
-  version: "1.1"
+  version: "1.2"
   tags: [do, kb-meta]
   aliases: [File a New Note, new-note decision tree, file-a-new-note]
   summary: The new-note decision tree — capture to raw first, then one type question per branch (person/org → work via endpoint test → knowledge → procedure → orientation) picks the template; fall-throughs are recorded, never forced.
@@ -46,7 +46,7 @@ attachments (→ `attachments/<owning-note-slug>/`), and agent working folders.
    c. **Work? Apply the endpoint test.**
       - One action, no note needed → `- [ ] … #action` in its existing home
         note. Not a new file.
-      - Completable ever (≈3+ actions or >1 week) → `03 Projects/<kebab-slug>.md`
+      - Completable ever (≈3+ actions or >1 week) → `03 Projects/<kebab-slug>/<kebab-slug>.md` (its own folder)
         from `Project TEMPLATE` (`area:` up-link required; not-now =
         `status: pending`). Run via [[Run a Project]].
       - Never done, maintained to a standard → `02 Areas/<kebab-slug>.md` from
