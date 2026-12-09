@@ -15,6 +15,9 @@ tags: [<domain>]      # from SYSTEM/tags.md — never `project`
 
 # Project — {Title}
 
+<!-- Save as 03 Projects/<slug>/<slug>.md: every project is a folder holding its note
+     plus its supporting files (a supporting .md there is `type: note` + `of: "[[<slug>]]"`). -->
+
 > **Outcome:** _one or two lines — what "done" looks like, concretely. A project
 > has a genuine endpoint (the endpoint test) — if it can never be "done", it's
 > an area, not a project._
@@ -42,8 +45,8 @@ perform, write it as an `#action` above instead)._
 _Dated one-liners as things land: `- YYYY-MM-DD — milestone.` Capped at 400
 words — overflow moves verbatim to the trail (`SYSTEM/bin/cap_overflow.py`).
 Close the project with a final entry, set `status: done` above, distill durable
-knowledge into the relevant concept(s)/area(s), and `git mv` the note into
-`03 Projects/archive/` — the note itself stays as the record (never delete)._
+knowledge into the relevant concept(s)/area(s), and `git mv` the project's
+folder into `03 Projects/archive/<slug>/` — the note itself stays as the record (never delete)._
 
 ## Trail
 _Optional — for long-running projects. Append-only, one line per working

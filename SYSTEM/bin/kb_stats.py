@@ -37,6 +37,8 @@ from pathlib import Path
 
 VAULT = Path(__file__).resolve().parent.parent.parent
 BIN = VAULT / "SYSTEM" / "bin"
+sys.path.insert(0, str(BIN))
+from kb_projects import project_notes  # noqa: E402  (project notes only, not their supporting files)
 # Folder names come from SYSTEM/bin/kb-folders.json (single source).
 FOLDERS = json.loads((BIN / "kb-folders.json").read_text())
 CONCEPTS = FOLDERS["concepts"]
@@ -133,7 +135,8 @@ def gauge_paging() -> dict:
         pass
     notes = []
     for folder in (PROJECTS, AREAS):
-        for p in (VAULT / folder).glob("**/*.md"):
+        found = project_notes(VAULT / folder) if folder == PROJECTS else (VAULT / folder).glob("**/*.md")
+        for p in found:  # projects: the notes only, not supporting files in their folders
             if "trails" in p.parts or "archive" in p.parts or p.name.endswith(" TEMPLATE.md") or p.name == "index.md":
                 continue
             t = p.read_text(encoding="utf-8", errors="replace")

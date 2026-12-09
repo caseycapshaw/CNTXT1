@@ -29,6 +29,8 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 _FOLDERS = json.loads((Path(__file__).resolve().parent / "kb-folders.json").read_text())
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kb_projects import project_notes  # noqa: E402  (<slug>/<slug>.md layout)
 
 START = "<!-- dir-index:auto:start -->"
 END = "<!-- dir-index:auto:end -->"
@@ -70,6 +72,8 @@ MAX_CELL = 80  # keep long descriptions from blowing the table apart
 
 
 def _notes(folder: Path) -> list[Path]:
+    if folder.name == Path(_FOLDERS["projects"]).name:
+        return project_notes(folder)  # <slug>/<slug>.md (or legacy flat)
     return sorted(
         p for p in folder.glob("*.md")
         if not p.name.endswith(" TEMPLATE.md") and p.name != "index.md"

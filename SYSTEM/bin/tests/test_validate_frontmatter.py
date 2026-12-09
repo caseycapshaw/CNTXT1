@@ -27,7 +27,7 @@ CLEAN = {
     "02 Areas/garden/plants.md": '---\ntype: note\nof: "[[garden]]"\ndescription: What is in the shed.\n---\n',
     "02 Areas/trails/home-trail.md": '---\ntype: trail\nof: "[[home]]"\n---\n- 2026-01-01 — moved\n',
     "02 Areas/Area TEMPLATE.md": "---\ntype: area\ntags: [area, <domain>]\n---\n",
-    "03 Projects/shed.md": ('---\ntype: project\ndescription: Build a shed.\nstatus: active\nupdated: 2026-01-01\n'
+    "03 Projects/shed/shed.md": ('---\ntype: project\ndescription: Build a shed.\nstatus: active\nupdated: 2026-01-01\n'
                             'area: "[[home]]"\npeople: ["[[Pat Example]]"]\n---\n'),
     "04 People/Pat Example.md": "---\ntype: person\ndescription: A friend.\n---\n",
     "01 Horizons/Goals/index.md": ("---\ntype: horizon\nlevel: H3\ndescription: Goals.\nupdated: 2026-01-01\n"
@@ -105,10 +105,10 @@ class CoverageTests(unittest.TestCase):
         self.assertIn("raw/2026-01-01-shed-quote.md: captured:", out)
 
     def test_relations_must_be_wikilinks(self):
-        files = dict(CLEAN, **{"03 Projects/shed.md": CLEAN["03 Projects/shed.md"].replace(
+        files = dict(CLEAN, **{"03 Projects/shed/shed.md": CLEAN["03 Projects/shed/shed.md"].replace(
             '["[[Pat Example]]"]', "[Pat Example]")})
         rc, out = self.run_cov(files)
-        self.assertIn("03 Projects/shed.md: people:", out)
+        self.assertIn("03 Projects/shed/shed.md: people:", out)
 
     def test_missing_type_is_an_issue(self):
         files = dict(CLEAN, **{"raw/2026-01-03-empty.md": "---\n---\nbody\n",
@@ -136,6 +136,44 @@ class CoverageTests(unittest.TestCase):
         self.assertIn("SYSTEM/tags.md:7: malformed registry row", out)
         self.assertIn("SYSTEM/tags.md:8: malformed registry row", out)
         self.assertEqual(rc, 1)
+
+    def test_project_folder_note_is_the_project(self):
+        # <slug>/<slug>.md is validated as the project; an empty block fails as one.
+        files = dict(CLEAN, **{"03 Projects/shed/shed.md": "---\ntype: project\n---\n"})
+        rc, out = self.run_cov(files)
+        self.assertIn("03 Projects/shed/shed.md: description: Field required", out)
+        self.assertIn("03 Projects/shed/shed.md: updated: Field required", out)
+
+    def test_project_folder_supporting_files_are_notes(self):
+        files = dict(CLEAN, **{
+            "03 Projects/shed/quote-comparison.md": '---\ntype: note\nof: "[[shed]]"\n---\n',
+            "03 Projects/shed/drafts/plan.md": '---\ntype: note\nof: "[[shed]]"\n---\n',
+        })
+        rc, out = self.run_cov(files, "--summary", "--strict")
+        self.assertEqual(out.strip(), "coverage: 0 issues in 0 files; 0 unknown tags")
+        files = dict(CLEAN, **{"03 Projects/shed/quote-comparison.md": CLEAN["03 Projects/shed/shed.md"]})
+        rc, out = self.run_cov(files)
+        self.assertIn("03 Projects/shed/quote-comparison.md: type: Input should be 'note'", out)
+        self.assertIn("03 Projects/shed/quote-comparison.md: of: Field required", out)
+
+    def test_archived_project_folder(self):
+        done = ('---\ntype: project\ndescription: Old shed.\nstatus: done\nupdated: 2026-01-01\n'
+                'completed: 2026-01-01\n---\n')
+        files = dict(CLEAN, **{
+            "03 Projects/archive/old-shed/old-shed.md": done,
+            "03 Projects/archive/old-shed/receipt-notes.md": '---\ntype: note\nof: "[[old-shed]]"\n---\n',
+        })
+        rc, out = self.run_cov(files, "--summary", "--strict")
+        self.assertEqual(out.strip(), "coverage: 0 issues in 0 files; 0 unknown tags")
+        files["03 Projects/archive/old-shed/receipt-notes.md"] = done
+        rc, out = self.run_cov(files)
+        self.assertIn("03 Projects/archive/old-shed/receipt-notes.md: of: Field required", out)
+
+    def test_legacy_flat_project_still_validates_as_project(self):
+        files = {k: v for k, v in CLEAN.items() if k != "03 Projects/shed/shed.md"}
+        files["03 Projects/shed.md"] = CLEAN["03 Projects/shed/shed.md"]
+        rc, out = self.run_cov(files, "--summary", "--strict")
+        self.assertEqual(out.strip(), "coverage: 0 issues in 0 files; 0 unknown tags")
 
     def test_leading_bom_does_not_hide_frontmatter(self):
         files = dict(CLEAN, **{"00 daily/2026-01-01.md": "\ufeff" + CLEAN["00 daily/2026-01-01.md"]})

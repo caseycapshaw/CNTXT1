@@ -64,7 +64,7 @@ chained by frontmatter up-links (`area:` / `serves:` / `horizon:`):
 | `00 daily/` | Day notes (not compiled truth) |
 | `01 Horizons/` | Goals (H3) · vision (H4) · purpose & principles (H5) |
 | `02 Areas/` | Ongoing responsibilities, reviewed on a cadence (H2) — physical things in `Assets/` |
-| `03 Projects/` | Finite workstreams with an endpoint (H1) — done ones move to `archive/` |
+| `03 Projects/` | Finite workstreams with an endpoint (H1), one folder each (`<slug>/<slug>.md` + its files) — done ones move to `archive/` |
 | `04 People/` | One note per person or vendor (`type: org`) |
 | `05 concepts/` | Compiled, evergreen knowledge |
 | `raw/` | Append-only source captures |

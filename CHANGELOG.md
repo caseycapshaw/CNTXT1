@@ -3,6 +3,53 @@
 Notable framework changes to the CNTXT1 starter kit. Newest first. (Your instance's
 own history lives in its `SYSTEM/log.md`.)
 
+## 2026-12-08 — every project is a folder
+
+A project now lives in its own folder with everything that belongs to it, so its drafts,
+working notes and files stop scattering.
+
+- **SCHEMA § Projects** — every project = one folder `03 Projects/<slug>/` holding its
+  note `<slug>.md` plus its supporting files. The note keeps the slug, so `[[wikilinks]]`
+  resolve unchanged. `03 Projects/` holds only project folders plus `index.md`,
+  `Project TEMPLATE.md`, `archive/` and `trails/`. Closing moves the whole folder to
+  `03 Projects/archive/<slug>/`. A supporting `.md` in the folder is `type: note` +
+  `of: "[[<slug>]]"`. A project may keep its binaries in its folder instead of
+  `attachments/<slug>/`.
+- **`SYSTEM/bin/kb_projects.py`** (new) — the one rule for "which file is a project note",
+  used by every script that lists projects; `kb_is_project_note` in `kb-folders.sh` is its
+  shell twin. A legacy flat `<slug>.md` is still read, so nothing goes missing mid-move.
+- **`SYSTEM/bin/project_to_folder.py`** (new) — moves flat notes into their folders
+  (`--all` or one slug/path; dry run unless `--write`; refuses to overwrite; moves into an
+  existing `<slug>/` folder; rewrites relative Markdown links).
+- **Lint check 6a** (new, FAIL) — a project note still flat at `03 Projects/<slug>.md` or
+  `03 Projects/archive/<slug>.md`. Checks 2–6 read project notes from their folders.
+- **Scripts follow the layout:** link map, index Projects section, directory index,
+  horizon serves, word caps (`cap_check.py`, `cap_overflow.py`; the `03 Projects/*.md` glob
+  in `cap_config.json` now means "every project note"), the next-action audit,
+  `active-projects.sh`, `stale-projects.sh`.
+- **`validate_frontmatter.py`** — `03 Projects/<slug>/<slug>.md` (and under `archive/`) is
+  validated as the project; every other `.md` in a project folder as `type: note` + `of:`.
+- **`SYSTEM/bin/add_missing_frontmatter.py`** (new) — one-shot frontmatter v2 backfill for
+  day notes and raw captures with no block (see the frontmatter v2 upgrade note below).
+- **Gardener** — its lint stage no longer spends LLM calls on frontmatter-coverage findings
+  that are all on `raw/` files (append-only to it); the digest lists them for you.
+- **Run a Project** v1.1, **File a New Note** v1.2, Delegate a Project v1.1, Optimize the
+  Knowledge Base v1.1, `project-worker` v1.2, the Project TEMPLATE, `setup.md`,
+  `MIGRATING.md`, `AGENTS.md` and `README.md` use the folder paths.
+
+**Upgrading an existing vault:** lint check 6a FAILs until every project is a folder.
+After pulling:
+
+1. `python3 SYSTEM/bin/project_to_folder.py --all` — dry run: lists each move and each
+   relative link it will rewrite. One project: `project_to_folder.py <slug>`.
+2. `python3 SYSTEM/bin/project_to_folder.py --all --write`, then `SYSTEM/bin/regen-all.sh`
+   (link map, index, directory index) and `SYSTEM/bin/lint.sh`.
+3. If a project kept working files elsewhere, move them into its folder and give each
+   supporting `.md` `type: note` + `of: "[[<slug>]]"` (coverage, lint check 9, names any
+   you missed). `attachments/<slug>/` folders still pass check 6; moving them is optional.
+4. Your own scripts that glob `03 Projects/*.md` should import `kb_projects.project_notes`
+   (Python) or loop with `kb_is_project_note` (shell; usage in `kb-folders.sh`).
+
 ## 2026-12-08 — frontmatter v2
 
 Every note in the content roots now carries frontmatter, so an agent can filter by type,
@@ -36,12 +83,19 @@ what it names:
 
 - **`no frontmatter`** — add a block. Raw captures get the raw block from SCHEMA (adding
   frontmatter to a raw file is allowed; never touch its body). Day notes get `type: daily`
-  + `date:`. Files inside an owner's folder (an area's working folder, `Agents/<role>/`)
-  get `type: note` + `of: "[[owner]]"`.
+  + `date:`. For those two, `python3 SYSTEM/bin/add_missing_frontmatter.py` (dry run, then
+  `--write`) prepends a minimal valid block to every file that has none — `type: daily` +
+  `date:` / `type: raw` + `captured:`, dates from the file name — and never changes a body.
+  Do raw files that way or by hand: the optional gardener can't, since its guardrails keep
+  `raw/` read-only to it (its lint stage now reports raw-only coverage findings instead of
+  spending LLM calls on them). Files inside an owner's folder (an area's working folder, a
+  project's folder, `Agents/<role>/`) get `type: note` + `of: "[[owner]]"`.
 - **`type: Input should be 'note'` / `of: Field required`** — a supporting file inside an
   owner's folder (`02 Areas/<slug>/`, `03 Projects/<slug>/`, `05 concepts/<slug>/`,
   `Agents/<role>/`) that already carries another type: change it to `type: note` and add
-  `of: "[[owner]]"`. Only the owner note itself keeps its own type.
+  `of: "[[owner]]"`. Only the owner note itself keeps its own type — for a project that is
+  `03 Projects/<slug>/<slug>.md` (or `archive/<slug>/<slug>.md`); every other `.md` in the
+  folder, subfolders included, is a supporting note.
 - **`description: Field required`** — add one stable sentence. New for person and org
   notes; already required on concepts, projects, areas, goals and horizons.
 - **`tag 'concept' repeats the note's type`** — drop type words (`concept`, `project`,

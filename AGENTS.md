@@ -70,7 +70,7 @@ Non-negotiables for every model:
 | :-- | :-- |
 | `raw/YYYY-MM-DD-topic.md` | Append-only source captures — **never delete** |
 | `05 concepts/` | Compiled, queryable truth (evergreen, rewritten in place) |
-| `03 Projects/` | GTD H1 — finite workstreams (`type: project`, `status: pending\|active\|paused\|done`; required `area:` up-link). Built from `Project TEMPLATE.md`; done → `archive/`. **Structural — not the inbox.** |
+| `03 Projects/` | GTD H1 — finite workstreams, **one folder each**: `03 Projects/<slug>/<slug>.md` + its files (`type: project`, `status: pending\|active\|paused\|done`; required `area:` up-link). Built from `Project TEMPLATE.md`; done → `archive/<slug>/`. **Structural — not the inbox.** |
 | `02 Areas/` | GTD H2 — ongoing responsibilities (`type: area`, `review:` cadence + `## Standard`). Flat except `Assets/` (physical things) and graduated working folders. Built from `Area TEMPLATE.md`. |
 | `01 Horizons/` | GTD H3–H5 — `Goals/` (one `type: goal` note per 1–2 yr outcome) · `vision.md` · `purpose-principles.md`. |
 | `04 People/Full Name.md` | One note per person or `type: org` — single source of truth for per-person detail; built from `People TEMPLATE.md`, indexed by `05 concepts/contacts.md`. |

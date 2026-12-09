@@ -4,7 +4,7 @@ goal / person+org / skill / agent note against its Pydantic schema. Run via
 SYSTEM/bin/lint.sh.
 
 Folder names come from SYSTEM/bin/kb-folders.json (05 concepts/,
-03 Projects/ + archive/, 02 Areas/ + Assets/, 01 Horizons/ + Goals/,
+03 Projects/ + archive/ (<slug>/<slug>.md, kb_projects.py), 02 Areas/ + Assets/, 01 Horizons/ + Goals/,
 04 People/, Skills/<TYPE>/, Agents/ top-level .md only — agent working-data
 subfolders are never checked).
 
@@ -16,7 +16,9 @@ indexes are also skipped.
 .md in the content roots (the kb-folders.json folders + raw/ + Agents/,
 subfolders included), pick each note's model from where it lives, and check
 every `tags:` value against the registry SYSTEM/tags.md (never a tag equal to
-the note's type). Flags: --summary prints one line (lint check 9 matches it),
+the note's type). In 03 Projects/ (and archive/) only <slug>/<slug>.md — or a legacy
+flat <slug>.md — is the project note; every other .md in a project folder is a
+supporting `type: note` with `of:`. Flags: --summary prints one line (lint check 9 matches it),
 --strict exits 1 on any issue, --vault PATH points at another vault (tests).
 """
 
@@ -38,6 +40,8 @@ _HORIZONS = _FOLDERS["horizons"]
 _HORIZON_GOALS = _FOLDERS["horizon_goals"]
 _PEOPLE = _FOLDERS["people"]
 _DAILY = _FOLDERS["daily"]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kb_projects import is_project_rel, project_notes  # noqa: E402  (<slug>/<slug>.md layout)
 
 from SYSTEM.schemas.models import (  # noqa: E402
     AgentFrontmatter, AreaFrontmatter, CheckFrontmatter, ConceptFrontmatter,
@@ -160,7 +164,7 @@ def model_for(rel: str, data: dict):
         return HorizonFrontmatter if parts[-1] == "index.md" or t == "horizon" else GoalFrontmatter
     if rel.startswith(_HORIZONS + "/") and top:
         return HorizonFrontmatter
-    if rel.startswith(_PROJECTS + "/") and (top or (len(parts) == 3 and parts[1] == "archive")):
+    if is_project_rel(rel, _PROJECTS):  # <slug>/<slug>.md (or legacy flat), archive/ too
         return ProjectFrontmatter
     if rel.startswith(_AREAS + "/") and (top or (len(parts) == 3 and parts[1] == "Assets")):
         return AreaFrontmatter
@@ -271,7 +275,8 @@ def main(argv=None) -> int:
         folder = REPO_ROOT / rel
         if not folder.is_dir():
             continue
-        for path in sorted(folder.glob("*.md")):
+        paths = project_notes(folder) if schema is ProjectFrontmatter else sorted(folder.glob("*.md"))
+        for path in paths:
             if _skip(path, folder):
                 continue
             checked += 1

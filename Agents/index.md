@@ -10,6 +10,6 @@ _Generated: 2026-12-08 by SYSTEM/bin/build_directory_indexes.py.
 | :-- | :-- | :-- | :-- |
 | [[compile]] | Compile a raw capture into (or update) a 05 concepts/ article, per this vault's... | active | 2026-12-08 |
 | [[lint]] | Run this KB's health check (SYSTEM/bin/lint.sh + judgment checks) and report fi... | active | 2026-09-28 |
-| [[project-worker]] | Drive one workstream from its 03 Projects/<slug>.md note, writing every decisio... | active | 2026-09-28 |
+| [[project-worker]] | Drive one workstream from its 03 Projects/<slug>/<slug>.md note, writing every... | active | 2026-12-08 |
 | [[research]] | Investigate one bounded question/topic for a lead agent, returning cited findin... | active | 2026-09-28 |
 <!-- dir-index:auto:end -->

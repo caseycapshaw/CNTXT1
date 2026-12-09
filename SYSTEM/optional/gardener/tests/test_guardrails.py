@@ -216,3 +216,28 @@ class TestEnforceGuardrailsIntegration(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRawOnlyCoverageSkip(unittest.TestCase):
+    """A coverage FAIL whose issues are all on raw/ files never reaches the LLM."""
+
+    def _check(self, stdout):
+        from unittest import mock
+        done = subprocess.CompletedProcess([], 0, stdout=stdout, stderr="")
+        with mock.patch.object(g.shutil, "which", return_value="/usr/bin/uv"), \
+                mock.patch.object(g.subprocess, "run", return_value=done):
+            return g.coverage_is_raw_only(Path("."))
+
+    def test_raw_only(self):
+        self.assertTrue(self._check("raw/2026-01-01-a.md: no frontmatter\n"
+                                    "frontmatter coverage: 1 issue(s) in 1 file(s); 0 tag issue(s)\n"))
+
+    def test_mixed_is_not_raw_only(self):
+        self.assertFalse(self._check("raw/2026-01-01-a.md: no frontmatter\n"
+                                     "05 concepts/x.md: description: Field required\n"))
+
+    def test_no_issues_is_not_raw_only(self):
+        self.assertFalse(self._check("frontmatter coverage: 0 issue(s) in 0 file(s); 0 tag issue(s)\n"))
+
+    def test_fail_line_pattern(self):
+        self.assertTrue(g.COVERAGE_FAIL_RE.match("FAIL  coverage: 2 issues in 2 files; 0 unknown tags — run x"))
