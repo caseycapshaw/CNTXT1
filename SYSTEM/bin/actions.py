@@ -2,8 +2,10 @@
 """actions.py — the action scheduler's census.
 
 The Obsidian Tasks plugin renders Actions.md for you; an agent cannot see
-that render. This script gives both the same dashboard: it scans every open
-`- [ ] … #action` line in the content folders and rewrites the block between
+that render. This script gives both the same dashboard: it reads every open
+task from the live task source (SYSTEM/bin/task_source.py — by default the
+open `- [ ] … #action` lines in the content folders; with source=external,
+your task app's mirror file) and rewrites the block between
 
     <!-- actions:auto:start -->  …  <!-- actions:auto:end -->
 
@@ -85,8 +87,8 @@ def iter_action_bullets(lines: list[str]):
         i = j if j > i + 1 else i + 1
 
 
-def _scan_file(p: Path, today: dt.date) -> list[dict]:
-    rel = str(p.relative_to(VAULT))
+def _scan_file(p: Path, today: dt.date, vault: Path = VAULT) -> list[dict]:
+    rel = str(p.relative_to(vault))
     lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
     rows = []
     for line_no, text in iter_action_bullets(lines):
@@ -101,21 +103,22 @@ def _scan_file(p: Path, today: dt.date) -> list[dict]:
     return rows
 
 
-def scan() -> list[dict]:
+def scan(vault: Path = VAULT) -> list[dict]:
+    """The notes source: every open #action line in the vault's notes."""
     rows = []
     today = dt.date.today()
     for folder in SCAN:
-        root = VAULT / folder
+        root = vault / folder
         if not root.is_dir():
             continue
         for p in sorted(root.rglob("*.md")):
-            if SKIP_PARTS & set(p.relative_to(VAULT).parts) or p.name.endswith(" TEMPLATE.md"):
+            if SKIP_PARTS & set(p.relative_to(vault).parts) or p.name.endswith(" TEMPLATE.md"):
                 continue
-            rows += _scan_file(p, today)
+            rows += _scan_file(p, today, vault)
     for name in EXTRA_FILES:
-        p = VAULT / name
+        p = vault / name
         if p.is_file():
-            rows += _scan_file(p, today)
+            rows += _scan_file(p, today, vault)
     return rows
 
 
@@ -153,12 +156,18 @@ def summarize(rows: list[dict], stale_days: int) -> dict:
 
 
 def _link(r: dict) -> str:
+    return _home_link(r["home"])
+
+
+def _home_link(home: str) -> str:
     # EXTRA_FILES entries are ephemeral/no-frontmatter root files (not
     # registered link-map targets) — render as a path, not a wikilink, so a
     # real open action there doesn't produce a broken-link lint failure.
-    if r["home"] in EXTRA_FILES:
-        return f"`{r['home']}`"
-    return f"[[{Path(r['home']).stem}]]"
+    if home in EXTRA_FILES:
+        return f"`{home}`"
+    if not home:  # an external task with no home note
+        return "_(no note)_"
+    return f"[[{Path(home).stem}]]"
 
 
 def _clip(s: str, n: int = 140) -> str:
@@ -166,10 +175,15 @@ def _clip(s: str, n: int = 140) -> str:
     return s if len(s) <= n else s[: n - 1].rstrip() + "…"
 
 
-def block(s: dict) -> str:
+def block(s: dict, source_line: str = "") -> str:
     L = [START,
          f"_Generated {s['date']} by `SYSTEM/bin/actions.py` — do not hand-edit between the markers. Same numbers Claude sees; the Tasks-plugin views below stay the click-to-complete surface._",
-         "",
+         ""]
+    if source_line:  # external source only — notes-mode output is unchanged
+        L = [START,
+             f"_Generated {s['date']} by `SYSTEM/bin/actions.py` — do not hand-edit between the markers. Read from your task app's mirror; complete tasks in the app._",
+             "", f"_{source_line}_", ""]
+    L += [
          f"**{s['open']} open** in {s['homes']} notes · **{s['priority']} #priority** · {s['auto']} machine-made (`#auto`) · "
          f"{s['dated']} carry a ➕ created date · **{s['stale']} stale** (>{s['stale_days']}d old) · "
          f"**{s['unknown_age']} unknown age** (no ➕ stamp — not counted as stale, not counted as fresh; backfill-action-dates.sh dates them)",
@@ -181,11 +195,20 @@ def block(s: dict) -> str:
     L += ["", f"**Unknown age, #priority (worth dating first — {s['unknown_age']} total unknown-age actions exist; this is the #priority subset)**"]
     L += [f"- {_clip(r['text'], 110)} ← {_link(r)}" for r in s["unknown_priority_list"]] or ["- _none_"]
     L += ["", "**Where they live**", "", "| Home | Open | #priority | #auto |", "| :-- | --: | --: | --: |"]
-    L += [f"| [[{Path(h).stem}]] | {v['open']} | {v['priority']} | {v['auto']} |" for h, v in s["top_homes"]]
+    L += [f"| {f'[[{Path(h).stem}]]' if h else _home_link(h)} | {v['open']} | {v['priority']} | {v['auto']} |" for h, v in s["top_homes"]]
     if s["auto_homes"]:
         L += ["", "_Machine-made (`#auto`) actions are queues written by jobs (e.g. an email-triage sweep); they are excluded from the stale list and are worked in their home note, not here — unless also `#priority`, which signals a real human task a job happened to surface._"]
     L.append(END)
     return "\n".join(L)
+
+
+def _task_source():
+    # Imported lazily: task_source imports this module's scan() for the notes source.
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import task_source
+    return task_source
 
 
 def main() -> int:
@@ -193,18 +216,24 @@ def main() -> int:
     stale_days = 30
     if "--stale-days" in args:
         stale_days = int(args[args.index("--stale-days") + 1])
-    s = summarize(scan(), stale_days)
+    TS = _task_source()
+    conf = TS.load_conf_lenient(VAULT)
+    s = summarize(TS.records(VAULT, conf), stale_days)
+    source_line = TS.status_line(TS.mirror_status(VAULT, conf)) if TS.is_external(conf) else ""
     if "--json" in args:
-        print(json.dumps({k: v for k, v in s.items() if not k.endswith("_list")}, ensure_ascii=False, indent=1)); return 0
+        out = {k: v for k, v in s.items() if not k.endswith("_list")}
+        if source_line:
+            out["task_source"] = source_line
+        print(json.dumps(out, ensure_ascii=False, indent=1)); return 0
     if "--write" in args:
         text = ACTIONS_MD.read_text(encoding="utf-8")
         if START not in text or END not in text:
             print(f"FAIL Actions.md: missing {START}/{END} markers"); return 1
         pre, rest = text.split(START, 1); _, post = rest.split(END, 1)
-        ACTIONS_MD.write_text(pre + block(s) + post, encoding="utf-8")
+        ACTIONS_MD.write_text(pre + block(s, source_line) + post, encoding="utf-8")
         print(f"wrote Actions.md census: {s['open']} open · {s['priority']} #priority · {s['auto']} #auto · {s['stale']} stale · {s['unknown_age']} unknown age")
         return 0
-    print(block(s)); return 0
+    print(block(s, source_line)); return 0
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ metadata:
   kind: worker
   name: project-worker
   description: "Drive one workstream from its 03 Projects/<slug>/<slug>.md note, writing every decision, milestone, and follow-up action back into the note"
-  version: "1.2"
+  version: "1.3"
   color: green
   status: active
   tags: [agents, kb-meta]
@@ -27,7 +27,10 @@ Rules:
 - **The project note is the record, not this session.** Everything you
   decide, every milestone you hit, and every follow-up action must be written
   back into `03 Projects/<slug>/<slug>.md` (dated Milestones entry;
-  `- [ ] … #action` checkboxes that carry a `[[wikilink]]` back to the
+  follow-up tasks in the KB's task source — `- [ ] … #action` checkboxes by
+  default; with `source=external` in `SYSTEM/task-source.conf`, queued via
+  `python3 SYSTEM/bin/task_outbox.py add --origin project-worker --note …` —
+  whose text carries a `[[wikilink]]` back to the
   project or the relevant concept/person/skill — bare demonstratives like
   "this proposal" don't survive being read out of context). If it isn't in
   that note, it didn't happen.
@@ -47,6 +50,7 @@ project's slug. Nothing after that line.
 
 ## Revision history
 
+- **v1.3 — 2026-12-08.** Follow-up tasks go to the KB's task source (notes `#action`s by default, the outbox when external).
 - **v1.2 — 2026-12-08.** Every project is a folder: the shared record is `03 Projects/<slug>/<slug>.md`.
 - **v1.1 — 2026-09-28.** Renamed from initiative-worker (Initiative → Project, `03 Projects/` note is the shared record).
 - **v1.0 — 2026-08-20.** Stamped as a versioned contract (quoted `version:`, `updated:`). Supersede, never revert.

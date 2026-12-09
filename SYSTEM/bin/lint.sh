@@ -17,7 +17,11 @@
 # (20) lookup benchmark (kb_lookup still finds the known recall cases; a row
 # whose note is gone is a WARN), (21) skills follow the authoring rules
 # (check_skills.py: a sentence starting "Use …" in each description, and the
-# rest of SCHEMA § Skills; dated detail in Steps/Gotchas is a WARN).
+# rest of SCHEMA § Skills; dated detail in Steps/Gotchas is a WARN),
+# (22) task source (task_source.py): a malformed SYSTEM/task-source.conf
+# FAILs; with source=external, hand-written open #action lines in compiled
+# notes and broken tasks:mirror markers FAIL, a stale/missing mirror and
+# stuck outbox requests WARN (nothing fires with source=notes, the default).
 # Exit 0 = pass, 1 = problems.
 #
 # Generated-view checks (13, 14, 15/15a/15b/15c) and word caps (11) are
@@ -265,7 +269,8 @@ fi
 
 # ---- 10. Every active project has an open next action -------------------
 # The GTD next-action audit (SYSTEM/bin/audit-project-next-actions.sh);
-# an active project with no open #action is stalled-by-definition.
+# an active project with no open #action (or, with source=external, no open
+# task in the task app's mirror) is stalled-by-definition.
 if ./SYSTEM/bin/audit-project-next-actions.sh >/dev/null 2>&1; then
   ok "every active project has an open next action"
 else
@@ -487,6 +492,34 @@ fi
 if printf '%s\n' "$skillout" | grep -q '^WARN'; then
   printf 'WARN  skill body has dated detail — move it to ## History ([[Author a Skill]]):\n'
   printf '%s\n' "$skillout" | grep '^WARN' | while IFS= read -r w; do note "${w#WARN }"; done
+fi
+
+# ---- 22. Task source: conf valid; external mode — no hand-written #action ----
+# SYSTEM/bin/task_source.py (SCHEMA § Conventions, **Task source**). source=notes (the default):
+# only the conf is checked. source=external: an open `- [ ] … #action` line
+# (not `#auto`) in 05 concepts / 03 Projects / 02 Areas / 04 People /
+# 01 Horizons FAILs — the task belongs in the task app; so do unbalanced
+# tasks:mirror markers and a mirror file that breaks the contract. A missing
+# or stale mirror (older than max_age_min) and stuck outbox requests WARN.
+tsrc=0; tsout=$(python3 SYSTEM/bin/task_source.py lint 2>&1) || tsrc=$?
+if [ "$tsrc" -eq 2 ]; then
+  bad "SYSTEM/task-source.conf is malformed: $tsout"
+elif [ "$tsrc" -ne 0 ] && ! printf '%s\n' "$tsout" | grep -q '^FAIL'; then
+  bad "task source: task_source.py lint crashed (exit $tsrc):"
+  printf '%s\n' "$tsout" | while IFS= read -r w; do note "$w"; done
+else
+  # WARNs (missing/stale mirror, unknown home, stuck outbox) go through softFAIL: LINT_STRICT=1 escalates them.
+  while IFS= read -r w; do
+    [ -n "$w" ] && softFAIL "${w#WARN }" "task source — check your mirror job (SYSTEM/task-source.conf)"
+  done <<EOF22
+$(printf '%s\n' "$tsout" | grep '^WARN')
+EOF22
+  if printf '%s\n' "$tsout" | grep -q '^FAIL'; then
+    bad "task source: $(printf '%s\n' "$tsout" | grep -c '^FAIL') problem(s) — tasks belong in your task app (SYSTEM/task-source.conf source=external):"
+    printf '%s\n' "$tsout" | grep '^FAIL' | head -20 | while IFS= read -r w; do note "${w#FAIL }"; done
+  else
+    ok "task source: $(python3 SYSTEM/bin/task_source.py source 2>/dev/null) (SYSTEM/task-source.conf)"
+  fi
 fi
 
 echo

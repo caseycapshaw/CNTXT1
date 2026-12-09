@@ -10,11 +10,11 @@ metadata:
   tools: "Read, Edit, Bash"
   owner: "{{NAME}}"
   status: active
-  version: "1.0"
+  version: "1.1"
   tags: [do, kb-meta, gtd]
   aliases: [review-an-area, Review area]
   summary: Run one area's cadenced review — check the standard, walk its projects, spawn/retire work, bump reviewed:.
-  updated: 2026-09-28
+  updated: 2026-12-08
 ---
 
 
@@ -37,7 +37,8 @@ metadata:
    ```
    (sub-areas + live projects up-linking this area).
 3. **Judge against the Standard:**
-   - Anything slipping that needs a new `#action` or a new project
+   - Anything slipping that needs a new task (an `#action` in notes mode, or
+     one in your external task app) or a new project
      ([[Run a Project]])?
    - Any live project under this area dead or stalled → close, pause, or
      re-scope it?

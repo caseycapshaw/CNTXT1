@@ -5,16 +5,16 @@ trigger: "you ask for a high-level / full-system / architectural audit of the KB
 frequency: quarterly
 tools: ["parallel read-only subagents", "Bash", "SYSTEM/bin/lint.sh"]
 owner: "{{NAME}}"
-version: "1.1"
+version: "1.2"
 status: active
 tags: [check, kb-meta]
 aliases: [Audit the KB system, audit-the-kb-system, system audit]
 summary: Full-system architectural audit — parallel auditors over structure/UX, interlinking, consistency, and connected systems, producing a ranked report + phased fix plan executed phase-by-phase.
-updated: 2026-09-28
+updated: 2026-12-08
 author_type: script
 ---
 
-> _Generated from `.claude/skills/audit-the-kb-system/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-09-28_
+> _Generated from `.claude/skills/audit-the-kb-system/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
 
 # Skill — Audit the KB System
 
@@ -47,8 +47,8 @@ When the KB "feels off" at the architecture level, after a major structural chan
      that should be `[[Full Name]]`; whether `daily/` links into the graph.
    - **Consistency/staleness** — `updated:` vs contradicting facts; project
      lifecycle (active-but-stale >3wks, done-but-unarchived, index Quick-map line vs
-     real statuses); index one-liners vs `description:` fields; open `#action` reality
-     check; log format; uncommitted git state; naming-convention drift.
+     real statuses); index one-liners vs `description:` fields; open-task reality
+     check (`python3 SYSTEM/bin/actions.py --json`, either task source); log format; uncommitted git state; naming-convention drift.
    - **Connected systems** — canonical `.claude/` ↔ visible mirrors in sync
      (`uv run python SYSTEM/bin/build_claude_mirrors.py --check`); `SYSTEM/bin`
      documented; scheduled jobs *actually loaded* vs documented (check the scheduler,
@@ -64,7 +64,10 @@ When the KB "feels off" at the architecture level, after a major structural chan
    architecture diagram (inputs → vault folders → connected systems), verdict line,
    findings ranked critical/high/medium + a "healthy (verified)" list, and a
    **phased fix plan** (Phase 1 = silent failures, then doc drift, then content
-   hygiene, then naming/UX) with inline `#action` checkboxes.
+   hygiene, then naming/UX) with its steps as tasks in your task source —
+   notes, the default: inline `#action` checkboxes in the plan; with
+   `source=external`: plain `- [ ]` steps in the plan, and follow-ups that
+   outlive the audit go to the task app.
 5. **Execute phase-by-phase on your go**, checking off the plan in the raw note as
    phases land. Every fix that closes a *class* of problem should also add a lint
    check so recurrence is mechanical, not vigilance.
@@ -83,7 +86,7 @@ When the KB "feels off" at the architecture level, after a major structural chan
   push), never by hand-patching deployed copies.
 - Actions only the human can do (payments, OS permission grants, outbound messages,
   deletions of people-notes) get **prepped to the decision point** and filed as
-  `#action`s — don't block a phase on them.
+  tasks in your task source (`#action`s in notes mode) — don't block a phase on them.
 - Real user decisions (renames of structural vocabulary, repo policy changes) go to
   the human as explicit options with a recommendation — don't decide unilaterally.
 

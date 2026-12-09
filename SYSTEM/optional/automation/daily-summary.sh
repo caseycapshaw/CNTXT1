@@ -82,7 +82,7 @@ if git -C "$vault" remote get-url upstream >/dev/null 2>&1; then
         echo "(\`~/.claude/cache/cntxt1-upstream-adopted\`), push the vault to its private"
         echo "origin, and delete this note."
         echo
-        echo "- [ ] Review $count pending upstream kit commit(s) #action"
+        echo "- [ ] Review $count pending upstream kit commit(s) #action #auto"
       } > "$upnote"
       echo "upstream check: $count unadopted commit(s) — pending note written."
       if [ "$(cat "$seen_f" 2>/dev/null)" != "$tip" ]; then

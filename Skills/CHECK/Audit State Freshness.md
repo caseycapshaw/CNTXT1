@@ -5,16 +5,16 @@ trigger: monthly with the optimize pass, when the index Quick map feels behind r
 frequency: monthly
 tools: ["Read", "Grep", "Edit"]
 owner: "{{NAME}}"
-version: "1.0"
+version: "1.1"
 status: active
 tags: [check, kb-meta]
 aliases: ["Audit state freshness", "state freshness audit", "second brain audit", "audit-state-freshness"]
 summary: Audits the always-loaded surfaces for stale state-shaped claims and fixes drift in place.
-updated: 2026-09-28
+updated: 2026-12-08
 author_type: script
 ---
 
-> _Generated from `.claude/skills/audit-state-freshness/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-09-28_
+> _Generated from `.claude/skills/audit-state-freshness/SKILL.md` by `SYSTEM/bin/build_claude_mirrors.py` — edit the canonical file, never this mirror. Generated: 2026-12-08_
 
 # Skill — Audit state freshness
 
@@ -22,7 +22,7 @@ author_type: script
 > always-loaded surfaces "feel" behind reality
 > **Outcome:** every state-shaped claim on the always-loaded surfaces is
 > confirmed against its source or fixed in place; unresolvables become
-> `#action`s in their home notes
+> tasks in your task source, homed on their notes
 
 ## When to run this
 
@@ -52,8 +52,10 @@ occurrences — append-only; here `raw/`, logs, Decisions/Milestones). Stale
 5. **Fix contradictions in place**: rewrite the stale Quick-map line or claim
    (don't append a correction under it — state gets *replaced*), bump
    `updated:` on touched notes, refresh the index footer date.
-6. **Escalate what can't be resolved from the vault** as an inline `#action`
-   in the owning note (e.g. two credible sources disagree — that's a
+6. **Escalate what can't be resolved from the vault** as a task in your task
+   source, homed on the owning note (notes, the default: an inline `#action`
+   there; `source=external` in `SYSTEM/task-source.conf`: the task app or
+   `python3 SYSTEM/bin/task_outbox.py add`) (e.g. two credible sources disagree — that's a
    reconcile task for a human, not an edit).
 7. **Report, leading with the single most damaging finding** — the one that
    would have misled the next session worst.
@@ -72,7 +74,7 @@ occurrences — append-only; here `raw/`, logs, Decisions/Milestones). Stale
 ## Done when
 
 - [ ] Every state claim on the always-loaded surfaces is confirmed or fixed
-- [ ] Unresolvables have `#action`s in their home notes
+- [ ] Unresolvables are tasks in the task source, homed on their notes
 - [ ] `SYSTEM/bin/lint.sh` green, one-line entry in `SYSTEM/log.md`
 
 ## Related

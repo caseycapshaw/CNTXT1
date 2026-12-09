@@ -8,7 +8,8 @@
 #   TODAY       plan-note pointer + calendar (from the cache, never live)
 #   MAP         index.md Quick-map skeleton only (not the rich sections)
 #   INBOX       un-triaged root items
-#   PRIORITY    open "#action #priority" lines with their home note
+#   PRIORITY    open "#action #priority" lines with their home note (or, with
+#               source=external, the priority tasks from SYSTEM/bin/task_source.py)
 #   LOG TAIL    last 5 SYSTEM/log.md lines
 #   KB STATS    the last kb_stats.py digest line, if present
 #
@@ -139,6 +140,13 @@ else
 fi
 
 # ---------- PRIORITY ACTIONS ----------
+if [ "$(python3 "$VAULT/SYSTEM/bin/task_source.py" --vault "$VAULT" source 2>/dev/null)" = external ]; then
+  ts_line="$(python3 "$VAULT/SYSTEM/bin/task_source.py" --vault "$VAULT" status 2>&1)"
+  prio="$(python3 "$VAULT/SYSTEM/bin/task_source.py" --vault "$VAULT" priority --limit 15 2>/dev/null)"
+  prio_count="$(printf '%s' "$prio" | grep -c . 2>/dev/null)"
+  prio_block="=== PRIORITY (open priority tasks — ${prio_count:-0}; ${ts_line}; every open task: $VAULT/Actions.md) ===
+${prio:-none flagged}"
+else
 prio="$(grep -rnE '^\s*- \[ \] .*#action' --include='*.md' \
         --exclude-dir=SYSTEM --exclude-dir=Skills --exclude-dir=.claude --exclude-dir=raw --exclude-dir=docs \
         --exclude-dir=.git --exclude-dir=.venv --exclude-dir=.obsidian --exclude-dir=node_modules \
@@ -149,6 +157,7 @@ prio="$(grep -rnE '^\s*- \[ \] .*#action' --include='*.md' \
 prio_count="$(printf '%s' "$prio" | grep -c . 2>/dev/null)"
 prio_block="=== PRIORITY (open #action #priority — ${prio_count:-0}; every open action: $VAULT/Actions.md) ===
 ${prio:-none flagged}"
+fi
 
 # ---------- LOG TAIL ----------
 logtail="$(tail -n 5 "$VAULT/SYSTEM/log.md" 2>/dev/null | cut -c1-300)"

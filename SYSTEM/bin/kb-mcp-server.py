@@ -23,7 +23,9 @@ script needs no configuration beyond the INSTRUCTIONS block. Wikilinks resolve
 through SYSTEM/link-map.md — the same one-lookup table the agents use.
 
 Read path: kb_index / kb_lookup / kb_read / kb_search / kb_find / kb_actions (read-only).
-Write path: kb_capture only — new dated file in raw/ + one SYSTEM/log.md line.
+Write path: kb_capture — new dated file in raw/ + one SYSTEM/log.md line;
+kb_task_request — with source=external only, one request file in the task
+outbox (SYSTEM/bin/task_outbox.py) for your mirror job to create in your app.
 Nothing else in the vault is writable from here by design (the compile →
 index → log pipeline stays in Claude Code, per SYSTEM/SCHEMA.md).
 
@@ -154,9 +156,31 @@ TOOLS = [
         "description": (
             "List every open to-do: unchecked '- [ ] … #action' checkboxes "
             "across the vault, with the note each lives in. '#priority' marks "
-            "focus items."
+            "focus items. (With an external task source: the open tasks from "
+            "the task app's mirror, with its freshness.)"
         ),
         "inputSchema": {"type": "object", "properties": {}, "required": []},
+    },
+    {
+        "name": "kb_task_request",
+        "description": (
+            "Ask for a new to-do. Only works when the KB's task source is an "
+            "external task app (SYSTEM/task-source.conf source=external): "
+            "queues the request for the app (created within the mirror's "
+            "cadence). With the default notes source it returns an error — "
+            "tasks are then '- [ ] … #action' lines written in Claude Code."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "description": "the task, one line"},
+                "note": {"type": "string", "description": "home note, vault-relative .md path (optional)"},
+                "due": {"type": "string", "description": "YYYY-MM-DD (optional)"},
+                "priority": {"type": "boolean", "description": "focus item (optional)"},
+                "text": {"type": "string", "description": "longer task note (optional)"},
+            },
+            "required": ["name"],
+        },
     },
     {
         "name": "kb_capture",
@@ -316,6 +340,15 @@ def tool_kb_lookup(args):
 
 
 def tool_kb_actions(_args):
+    TS = _vault_mod("task_source")
+    conf = TS.load_conf_lenient(VAULT)
+    if TS.is_external(conf):
+        lines = [TS.status_line(TS.mirror_status(VAULT, conf))]
+        for r in TS.records(VAULT, conf):
+            extra = ((" #priority" if r["priority"] else "") + (f" 📅 {r['due']}" if r.get("due") else "")
+                     + ("" if r.get("available", True) else " (blocked)"))
+            lines.append(f"{r['home'] or '(no note)'}: - [ ] {r['text']}{extra}")
+        return clip("\n".join(lines)) if len(lines) > 1 else lines[0] + "\nNo open actions."
     hits = []
     for p in md_files():
         rel = p.relative_to(VAULT)
@@ -325,6 +358,26 @@ def tool_kb_actions(_args):
             if "#action" in line and re.match(r"\s*- \[ \]", line):
                 hits.append(f"{rel}: {line.strip()}")
     return clip("\n".join(hits)) if hits else "No open actions."
+
+
+def tool_kb_task_request(args):
+    OB = _vault_mod("task_outbox")
+    TS = _vault_mod("task_source")
+    if not TS.is_external(TS.load_conf(VAULT)):
+        raise ValueError("this KB's task source is notes — tasks are '- [ ] … #action' lines added in Claude Code, "
+                         "not from here; capture the request with kb_capture instead")
+    name, text, note, due, prio = (args.get(k) for k in ("name", "text", "note", "due", "priority"))
+    if not isinstance(name, str) or not name.strip() or len(name) > 500:
+        raise ValueError("name: a non-empty string of at most 500 characters is required")
+    if text is not None and (not isinstance(text, str) or not text.strip() or len(text) > 5000):
+        raise ValueError("text: a non-empty string of at most 5000 characters, or omit it")
+    for k, v in (("note", note), ("due", due)):
+        if v is not None and not isinstance(v, str):
+            raise ValueError(f"{k}: a string, or omit it")
+    if prio is not None and not isinstance(prio, bool):
+        raise ValueError("priority: true or false, or omit it")
+    p = OB.add("mcp", name, note or None, due or None, bool(prio), False, text, vault=VAULT)
+    return f"Queued {p.relative_to(VAULT).as_posix()} — the task app picks it up on the mirror's next run."
 
 
 def tool_kb_capture(args):
@@ -488,6 +541,7 @@ TOOL_FNS = {
     "kb_find": tool_kb_find,
     "kb_actions": tool_kb_actions,
     "kb_capture": tool_kb_capture,
+    "kb_task_request": tool_kb_task_request,
 }
 
 
