@@ -117,7 +117,8 @@ Law: `SYSTEM/SCHEMA.md` § Conventions. Operating subset:
 
 **The vault root is the inbox.** The only permanent files at the root are
 `README.md`, `index.md`, `Actions.md`, `CLAUDE.md`, and this `AGENTS.md`
-(plus the kit's `setup.md`, `LICENSE`, `MIGRATING.md`, `CHANGELOG.md`, and Python
+(plus the kit's `setup.md`, `LICENSE`, `MIGRATING.md`, `CHANGELOG.md`, its `brand/`
+folder, and Python
 tooling `pyproject.toml`/`uv.lock`). Anything else at the root is un-triaged —
 file it into `raw/` (then compile into `05 concepts/` if durable). The
 structural folders (`00 daily/`, `01 Horizons/`, `02 Areas/`, `03 Projects/`,
