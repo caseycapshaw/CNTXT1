@@ -169,7 +169,8 @@ endpoint test -> 03 Projects/ or 02 Areas/, procedure -> .claude/skills/,
 orientation -> 01 Horizons/, otherwise -> 05 concepts/) to create or update the
 compiled note, fill its frontmatter honestly, add it to index.md if its folder
 is indexed there, and append a `SYSTEM/log.md` line. If no branch fits, leave
-the item in place, add a `#action` naming the gap on `05 concepts/kb-systems.md`,
+the item in place, add a `- [ ] <the gap> #action #auto` line (machine-made:
+always `#auto`) on `05 concepts/kb-systems.md`,
 and say so — a forced-fit note is worse than a recorded fall-through.
 """
 

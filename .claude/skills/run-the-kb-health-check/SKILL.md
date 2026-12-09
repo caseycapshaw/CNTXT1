@@ -9,12 +9,12 @@ metadata:
   frequency: weekly manual / daily automated
   tools: ["Grep", "Glob", "Read"]
   owner: "{{NAME}}"
-  version: "1.1"
+  version: "1.2"
   status: active
   tags: [check, kb-meta]
   aliases: ["Run the KB health check", "run-the-kb-health-check"]
   summary: Produces a green/issues verdict on KB mechanical health (broken links, stale actions, inbox pile-up).
-  updated: 2026-09-28
+  updated: 2026-12-08
 ---
 
 
@@ -45,9 +45,12 @@ metadata:
      contradicted by a fresher note? (Deep version: [[Audit State Freshness]].)
    - **Resolved open questions:** any note's Open questions actually answered
      elsewhere?
-   - **Actions real:** spot-check open `#action`s — genuinely still open?
-     Completed ones checked, not deleted? (`SYSTEM/bin/aging-actions.sh`
-     lists the old ones.)
+   - **Actions real:** spot-check open tasks — genuinely still open?
+     Notes source (the default): open `#action`s, completed ones checked,
+     not deleted (`SYSTEM/bin/aging-actions.sh` lists the old ones).
+     External source: the Stale list in `Actions.md` and
+     `python3 SYSTEM/bin/task_source.py status` (mirror fresh?); the review
+     itself happens in the task app.
    - **Projects current:** `SYSTEM/bin/stale-projects.sh` — any active
      note weeks-stale, or done-in-substance but not archived?
    - **Raw provenance (spot-check):** a concept with zero `[[raw/…]]`

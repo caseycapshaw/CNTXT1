@@ -32,7 +32,7 @@ Capture first → `raw/YYYY-MM-DD-topic.md` (if it quotes a source). Then **firs
 match wins** — full tree: `Skills/DO/File a New Note.md`.
 
 - named human / vendor? → `04 People/` (person | org)
-- completable work? → `03 Projects/` (or one `#action` in an existing note)
+- completable work? → `03 Projects/` (or one task in an existing note — an `#action`, or your task app when `SYSTEM/task-source.conf` says `source=external`)
 - never-done responsibility? → `02 Areas/` (a physical thing → `02 Areas/Assets/`)
 - how do I do X again? → `.claude/skills/` (edit the canonical, never the `Skills/` mirror)
 - orientation (1–5 yr)? → `01 Horizons/`
@@ -96,7 +96,7 @@ Law: `SYSTEM/SCHEMA.md` § Conventions. Operating subset:
 - **Wikilinks:** `[[note-name]]`. Reference people by `[[Full Name]]` (their `04 People/` note); nicknames resolve via `aliases:`. Resolve via `SYSTEM/link-map.md` (regenerate after add/rename: `SYSTEM/bin/build-link-map.sh`). Relationships live inline (wikilinks + Related sections).
 - **GTD endpoint test:** completable ever = project; maintained-to-a-standard = area. **Up-links only** (`area:` / `serves:` / `horizon:`); downward views are generated, never hand-maintained. Skills: `Skills/DO/Run a Project.md` · `Skills/DO/Review an Area.md`.
 - **Relations frontmatter:** asset sub-areas carry `owner:` (+ optional `serviced-by:`), people carry `relation:`, vendors are `type: org` notes in `04 People/`. Up-links only.
-- **Actions:** inline `- [ ] … #action` in the home note; `#priority` = focus. Machine-written lines must carry `#auto` (a job that omits it is a bug). Check off in the home note. Census: `Actions.md`.
+- **Actions:** inline `- [ ] … #action` in the home note; `#priority` = focus. Machine-written lines must carry `#auto` (a job that omits it is a bug). Check off in the home note. Census: `Actions.md`. With `source=external` in `SYSTEM/task-source.conf`, tasks live in your task app instead (no app access: `SYSTEM/bin/task_outbox.py add`); lint check 22 FAILs hand-written `#action` lines. Law: SCHEMA § Conventions, **Task source**.
 - **Raw notes:** append-only, dated (`YYYY-MM-DD-topic.md`), opening with the standard raw frontmatter block (SCHEMA § Frontmatter (v2)). Never delete or rewrite the body.
 - **Frontmatter (v2):** every `.md` in the content roots carries `type` + (on compiled notes) a one-sentence `description`, plain `YYYY-MM-DD` dates, and `tags:` only from `SYSTEM/tags.md`, never the note's own type. Lint check 9 runs `validate_frontmatter.py --coverage`. Law: SCHEMA § Frontmatter (v2).
 - **Concept articles:** evergreen — rewrite in place. Frontmatter: `type: concept` · `description:` (one *stable* sentence — single-sources the index one-liner) · `created:` + `updated:` (bump on every meaningful rewrite) · `tags:`.

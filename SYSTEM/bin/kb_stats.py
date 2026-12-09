@@ -9,7 +9,8 @@ collect by hand, so they trend instead of being one-offs:
   paging    project/area notes over their section caps (cap_check.py), the
             biggest Now & next / Milestones sections, biggest notes
   scheduler open #action count, #priority count, machine-made share
-            (#auto), oldest embedded date, top homes
+            (#auto), oldest embedded date, top homes — read from the live
+            task source (task_source.py; with source=external, the mirror)
   syslog    SYSTEM/log.md bytes / lines / lines this month
   gc        raw/ captures with zero inbound links (compile debt)
   lint      SYSTEM/bin/lint.sh wall-clock + verdict
@@ -156,6 +157,18 @@ def gauge_paging() -> dict:
 
 # ---------- scheduler ----------
 def gauge_actions() -> dict:
+    import task_source as TS
+    conf = TS.load_conf_lenient(VAULT)
+    if TS.is_external(conf):
+        rows = TS.records(VAULT, conf)
+        homes_x: dict[str, int] = {}
+        for r in rows:
+            homes_x[r["home"] or "(no note)"] = homes_x.get(r["home"] or "(no note)", 0) + 1
+        dates_x = [d for r in rows for d in (r.get("date"), r.get("due")) if d]
+        return {"open": len(rows), "priority": sum(r["priority"] for r in rows), "auto": sum(r["auto"] for r in rows),
+                "homes": len(homes_x), "top_homes": sorted(homes_x.items(), key=lambda kv: -kv[1])[:5],
+                "oldest_embedded_date": min(dates_x) if dates_x else None,
+                "source": TS.status_line(TS.mirror_status(VAULT, conf))}
     total = prio = auto = 0
     homes: dict[str, int] = {}
     dates: list[str] = []

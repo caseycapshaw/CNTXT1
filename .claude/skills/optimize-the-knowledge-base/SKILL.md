@@ -10,7 +10,7 @@ metadata:
   tools: "bash (wc/awk/grep/rg), ssh <other-machine> (if you run more than one), SYSTEM/bin/lint.sh, SYSTEM/bin/build-link-map.sh, SYSTEM/bin/cap_check.py"
   owner: "{{NAME}}"
   status: active
-  version: "1.1"
+  version: "1.2"
   tags: [check, kb-meta]
   aliases: [Optimize the knowledge base, Optimize the KB, KB efficiency pass, Tune the knowledge base, KB kernel pass, optimize-the-knowledge-base]
   summary: Profile the KB like an OS (boot cost, paging, scheduler, log, GC, hook parity), record the gauges, then cut only what a number justifies.
@@ -34,7 +34,7 @@ Treat Claude+KB as an **operating system for information work**. The filesystem
 | Boot sequence | SessionStart hook + "read at start" files | tokens loaded before the first word of work; is the map loaded twice? |
 | Hardware detection | hook output | does the session know which machine it's on? |
 | Memory paging | Now & next vs. Milestones/Trail in the same file | bytes per section of the biggest notes |
-| Process scheduler | open `#action` lines | count · age · per-home · machine-made share |
+| Process scheduler | open tasks (from the task source) | count · age · per-home · machine-made share |
 | Syslog | `SYSTEM/log.md` | size, lines/month |
 | Garbage collection | `raw/` captures never compiled | orphan count (zero inbound links) |
 | Telemetry | none unless built | is any of this measured automatically? |
@@ -76,8 +76,7 @@ table from steps 1–4.
 
 4. **Scheduler, syslog, GC — the counts.**
    ```bash
-   grep -rcE '^\s*- \[ \] .*#action' --include='*.md' . | grep -v ':0$' | sort -t: -k2 -rn | head -12   # open actions by home
-   grep -rhoE '^\s*- \[ \] .*#action' --include='*.md' . | wc -l                                        # total
+   python3 SYSTEM/bin/actions.py --json                       # open actions: totals, stale, top homes (either task source)
    grep -oE '^- [0-9]{4}-[0-9]{2}' SYSTEM/log.md | sort | uniq -c                                            # log lines / month
    for r in raw/20*.md; do b=$(basename "$r" .md); grep -rqlF "raw/$b" --include='*.md' --exclude-dir=raw --exclude-dir=SYSTEM . || echo "$b"; done | wc -l   # orphan raw
    ( time bash SYSTEM/bin/lint.sh >/dev/null ) 2>&1 | grep real
@@ -96,7 +95,7 @@ table from steps 1–4.
 6. **Cut only what a number justifies — or open a project.** One-evening
    fixes (tighten the Quick map, rotate the log, add a lint WARN) go now;
    anything structural (new hook, new generated section, cap extension)
-   becomes `#action`s in a dedicated project note. Regenerate
+   becomes tasks (`#action`s in notes mode) homed on a dedicated project note. Regenerate
    `SYSTEM/bin/build-link-map.sh`; `SYSTEM/bin/lint.sh` must be green.
 
 7. **Judgment pass lint can't do:** resolved open questions, actions that
@@ -120,7 +119,7 @@ table from steps 1–4.
 ## Done when
 - [ ] Gauge table captured (boot cost, hook parity, biggest sections, actions, log, orphan raw, lint time) and saved dated in `raw/`.
 - [ ] Cuts ranked by leverage; each points at a gauge.
-- [ ] One-evening cuts applied; structural ones filed as `#action`s in a project note.
+- [ ] One-evening cuts applied; structural ones filed as tasks on a project note.
 - [ ] `SYSTEM/link-map.md` regenerated; `SYSTEM/bin/lint.sh` green.
 - [ ] `SYSTEM/log.md` entry with the delta vs. the last run.
 

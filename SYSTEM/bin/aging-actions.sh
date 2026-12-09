@@ -29,6 +29,13 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+# With an external task source (SYSTEM/task-source.conf) the open tasks live in
+# the task app, not in note lines — its ages are in Actions.md's Stale list.
+if [ "$(python3 SYSTEM/bin/task_source.py source 2>/dev/null)" = external ]; then
+  echo "source=external: task ages live in your task app — see the Stale list in Actions.md (SYSTEM/bin/actions.py --write)"
+  exit 0
+fi
+
 epoch() {
   date -j -f '%Y-%m-%d' "$1" '+%s' 2>/dev/null || date -d "$1" '+%s' 2>/dev/null
 }

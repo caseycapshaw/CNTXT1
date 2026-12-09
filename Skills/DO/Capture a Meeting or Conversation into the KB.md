@@ -6,7 +6,7 @@ frequency: ad-hoc
 tools: ["Write", "Edit", "Read"]
 owner: "{{NAME}}"
 status: active
-version: "1.1"
+version: "1.2"
 tags: [do, kb-meta]
 aliases: ["Capture a meeting or conversation into the KB", "capture-a-meeting-or-conversation-into-the-kb"]
 summary: Turns a meeting, conversation, or document into a dated raw/ capture compiled into 05 concepts/.
@@ -29,7 +29,9 @@ After any meeting, reading session, or conversation where you learned something 
 3. **Quote-anchor gate (before compiling — code, not vibes).** Every commitment, decision, or claim you extract from a transcript or meeting notes must carry a **verbatim quote** that literally appears in the source. Verify each anchor mechanically — `grep -F` the quote against the raw capture (normalize only whitespace and curly/straight quotes, identically on both sides). **No anchor, no proposal** — an extraction that can't be anchored is dropped, and the drop is noted in the raw capture. Tune asymmetrically: recall-tuned for *{{NAME}}'s own* commitments (missing one costs them), precision-tuned for what *others* owe them (a fabricated waiting-for pollutes the KB; self-plan narration by the other party never qualifies). Skip this step when the source is already a compiled document, not a transcript.
 4. **Compile.** Extract the durable facts into the right concept article(s) in `05 concepts/`. Ask: which concept does this fact belong to? If no concept exists yet, create one.
    - Wikilink liberally: `[[person]]`, `[[concept]]`, `[[workstream]]`.
-   - If a real to-do surfaced, write it inline as `- [ ] … #action`.
+   - If a real to-do surfaced, create it in your task source, homed on the
+     compiled note — notes (the default): inline `- [ ] … #action`; external:
+     the task app or `python3 SYSTEM/bin/task_outbox.py add`.
    - If a new person appeared, run [[Add a person to the KB]].
 5. **Index.** In `index.md`, add the raw note to the Raw section and the new/updated concept(s) to the Concepts section (one-line summary each). Update the "last updated" line.
 6. **Log.** Append one line to `SYSTEM/log.md`: `- YYYY-MM-DD — <what was captured> → compiled into [[concept]]`.

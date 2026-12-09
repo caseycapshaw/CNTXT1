@@ -3,6 +3,46 @@
 Notable framework changes to the CNTXT1 starter kit. Newest first. (Your instance's
 own history lives in its `SYSTEM/log.md`.)
 
+## 2026-12-08 — pluggable task source
+
+Tasks can now live in an outside task app instead of `#action` lines in notes, behind
+one switch. **Nothing changes unless you flip it:** the default is the kit's old
+behaviour, byte for byte.
+
+- **`SYSTEM/task-source.conf`** (new) — `source=notes` (default; a missing file means the
+  same) or `source=external`, plus `mirror=`, `outbox=` and `max_age_min=` (default 60).
+- **`SYSTEM/bin/task_source.py`** (new) — every script that reads tasks asks it: the
+  census (`actions.py`), the next-action audit (lint check 10), `active-projects.sh`, the
+  boot bundle's PRIORITY block, `kb_stats.py`, the MCP `kb_actions` tool,
+  `aging-actions.sh`. Its docstring is the **external-mirror contract**: your own job (the
+  kit ships none; any app with an API or export works) writes the open tasks to
+  `SYSTEM/.cache/task-mirror.json` (`version`, `generated` — no offset means UTC, `records[]` with `text`,
+  `home`, `priority`, `auto`, `due`, `date`, `available`, `url`, `id`), optionally a
+  generated `## Tasks` block per note between `<!-- tasks:mirror:start/end -->`, and
+  should never overwrite a note someone is editing.
+- **`SYSTEM/bin/task_outbox.py`** (new) + MCP **`kb_task_request`** — external mode only:
+  an agent that can't reach the app queues a task request for your mirror job to drain.
+- **Lint check 22** (new) — a malformed conf FAILs. With `source=external`: a
+  hand-written open `#action` line in a compiled note, broken mirror markers, or a mirror
+  that breaks the contract FAIL; a missing or stale mirror and stuck outbox requests WARN.
+  With `source=notes` it only checks the conf.
+- **Machine writers tag `#auto`:** the gardener's inbox fall-through line and the
+  upstream-review reminder in `daily-summary.sh` / `nightly-rollup` now carry `#auto`
+  (they omitted it), so check 22 never FAILs them.
+- **SCHEMA § Conventions, *Task source*** (new bullet) describes both modes; Run a Project v1.2, File a New Note v1.3,
+  Run the KB Health Check v1.2, Capture a Meeting v1.2, Review an Area v1.1, Optimize the
+  Knowledge Base v1.2 and `project-worker` v1.3 say "create a task in your task source"
+  with the notes default spelled out.
+
+**Switching to an external app:** write a mirror job for your app that meets the contract
+and schedule it (more often than `max_age_min`); move your open `#action` lines into the
+app; set `source=external`; add the `<!-- actions:auto:start -->` /
+`<!-- actions:auto:end -->` markers to `Actions.md` (the Tasks-plugin queries only see
+notes) and run `SYSTEM/bin/regen-all.sh`, then `SYSTEM/bin/lint.sh` — check 22 lists any
+`#action` lines still in notes. **Rolling back:** run
+`python3 SYSTEM/bin/task_source.py list` (the open tasks as `#action` lines, each with its
+home note), paste them back, and set `source=notes`.
+
 ## 2026-12-08 — every project is a folder
 
 A project now lives in its own folder with everything that belongs to it, so its drafts,

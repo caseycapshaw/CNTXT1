@@ -10,7 +10,7 @@ metadata:
   tools: ["Write", "Edit", "Read"]
   owner: "{{NAME}}"
   status: active
-  version: "1.1"
+  version: "1.2"
   tags: [do, kb-meta]
   aliases: ["Run a project", "Run an initiative", "Run an Initiative", "Start an initiative", "Start a project", "Close a project", "Open a project", "run-a-project"]
   summary: Opens, updates, or closes a 03 Projects/ note that carries a multi-action workstream from start to done.
@@ -37,8 +37,10 @@ metadata:
    and the **Outcome** line — if you can't state "done" in two lines, it
    isn't a project yet. Optional `serves:` → a `type: goal` note when the
    project clearly advances one H3 outcome (does not replace `area:`).
-3. Seed **Actions** with the first concrete `- [ ] … #action` (add
-   `#priority` if it's a focus item).
+3. Create the first concrete task in your task source (`SYSTEM/task-source.conf`).
+   Notes (the default): seed **Actions** with a `- [ ] … #action` line (add
+   `#priority` if it's a focus item). External: create it in your task app,
+   homed on this note (no app access: `python3 SYSTEM/bin/task_outbox.py add`).
 4. Index it: add the project to `index.md`'s **Projects (live)** Quick-map
    line *and* its Projects section (one-line summary).
 5. Regenerate the link map (`SYSTEM/bin/build-link-map.sh`). If `serves:`
@@ -49,14 +51,14 @@ metadata:
 
 - Rewrite **Now & next** in place — it's the return-point summary, not a log.
 - Append dated one-liners to **Decisions** and **Milestones** as they happen.
-- Add/check off `#action`s inline. Bump `updated:`.
+- Add/complete tasks in your task source (notes: `#action`s inline). Bump `updated:`.
 - New durable *general* knowledge discovered along the way still compiles into
   regular concepts — the project links to them, it doesn't hoard them.
 
 ## Close
 
-1. Check off or explicitly drop every open `#action` (dropped ones get a
-   one-line reason — don't delete silently).
+1. Complete or explicitly drop every open task (notes: check off the
+   `#action`s; dropped ones get a one-line reason — don't delete silently).
 2. Final **Milestones** entry stating the outcome; set `status: done`
    (or `paused` with a why, if shelved).
 3. Distill any durable knowledge into the relevant concept(s) if it isn't
@@ -74,9 +76,10 @@ metadata:
 
 - **Not everything is a project** — a single action stays an `#action`
   in its home note; a recurring procedure is a [[skills|Skill]], not a project.
-- **Actions live IN the project note** (they aggregate to `Actions.md` and
-  group under the project's filename automatically) — never keep a separate
-  task list for the project.
+- **Tasks live in the task source, homed on the project note** — notes mode:
+  inline `#action`s that aggregate to `Actions.md` under the project's
+  filename; external: the app, mirrored into the note's `## Tasks` block.
+  Never keep a separate task list for the project.
 - **Don't let Now & next become a diary** — it's rewritten state; history
   belongs in Decisions/Milestones.
 - A concept that turns out to be goal-shaped converts by `git mv` into
@@ -88,7 +91,7 @@ metadata:
 
 - [ ] Project note exists at `03 Projects/<slug>/<slug>.md` with `type: project` frontmatter and a two-line Outcome; lint check 6a passes.
 - [ ] Listed in `index.md` (Quick map live line + Projects section).
-- [ ] At least one `#action` seeded inline.
+- [ ] At least one open task seeded in the task source (notes: an inline `#action`).
 - [ ] Link map regenerated; `SYSTEM/log.md` entry appended.
 
 ## Related

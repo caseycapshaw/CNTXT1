@@ -10,7 +10,7 @@ metadata:
   tools: ["cmux", "Claude Code", "git"]
   owner: "{{NAME}}"
   status: active
-  version: "1.1"
+  version: "1.2"
   tags: [do, kb-meta]
   aliases: ["Delegate a project to a CMUX workspace", "Delegate to a workspace", "Spin up a CMUX workspace", "Delegate a project", "delegate-a-project-to-a-cmux-workspace", "Delegate an Initiative to a CMUX Workspace", "Delegate an initiative to a CMUX workspace", "Delegate an initiative"]
   summary: Hands a whole task/project to its own CMUX workspace (own repo/worktree, own agent) kicked off against the shared 03 Projects/ note.
@@ -87,7 +87,8 @@ delegated workspace's `backlog.md`.
    ```
 7. **Record the dispatch in the vault** *(this is the round-trip — do not skip)* —
    in `03 Projects/<slug>/<slug>.md` add a dated Milestone ("delegated to CMUX workspace
-   `<slug>` on `<cwd>`, <date>") and any `#action`s you're now waiting on.
+   `<slug>` on `<cwd>`, <date>") and any tasks you're now waiting on, in your task source (notes, the default:
+   `#action`s in the note; external: the task app or `task_outbox.py add`).
 8. **Coordinate to completion** (event-driven, not busy-poll, but bounded by a
    timeout — the notification can fire before the listener attaches, a real race
    observed in testing):
